@@ -5,6 +5,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { motion } from 'motion/react'
 import { ChartPie, Moon, Settings, Sun, Timer } from 'lucide-react'
 import { ALL_PAGES, PHONE_BAR, TOP_BAR } from '../lib/pages'
+import { APP_NAME } from '../lib/constants'
 import { closeAccount, update, useData, usePlanner } from '../lib/store'
 import { storage } from '../lib/storage'
 import { chime, clock, isActive, remainingMs, timer, useTimer } from '../lib/timer'
@@ -20,7 +21,7 @@ export function Shell() {
   useEffect(() => {
     window.scrollTo(0, 0)
     const page = ALL_PAGES.find((p) => p.path === pathname)
-    document.title = page ? `${page.name} · Cairn` : 'Cairn · daily planner'
+    document.title = page ? `${page.name} · ${APP_NAME}` : `${APP_NAME} · daily planner`
   }, [pathname])
 
   return (
@@ -76,9 +77,9 @@ function TopBar({ onWheel }) {
 
   return (
     <header className="mb-6 flex items-center gap-3 py-4 lg:mb-8">
-      <Link to="/today" className="flex flex-none items-center gap-2 rounded-full" aria-label="Cairn, go to Today">
+      <Link to="/today" className="flex flex-none items-center gap-2 rounded-full" aria-label={`${APP_NAME}, go to Today`}>
         <Logo size={34} />
-        <span className="title t-md lg:hidden">Cairn</span>
+        <span className="title t-md lg:hidden">{APP_NAME}</span>
       </Link>
 
       <nav className="hidden min-w-0 items-center rounded-full border border-line bg-card p-1 lg:flex" aria-label="Pages">

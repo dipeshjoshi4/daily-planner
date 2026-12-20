@@ -7,6 +7,7 @@
 
 import { get, set, del, update } from 'idb-keyval'
 
+// 'cairn' was the app's first name. Changing these keys would hide everyone's saved data.
 const ACCOUNTS = 'cairn:accounts'
 const SESSION = 'cairn:session'
 const dataKey = (userId) => `cairn:data:${userId}`

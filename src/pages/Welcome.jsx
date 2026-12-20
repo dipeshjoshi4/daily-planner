@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router'
 import { Eye, EyeOff } from 'lucide-react'
 import { logIn, signUp } from '../lib/auth'
 import { openAccount, openDemo } from '../lib/store'
-import { SECTIONS } from '../lib/constants'
+import { APP_NAME, SECTIONS } from '../lib/constants'
 import { Tabs } from '../components/ui'
 import { Pebbles } from '../components/Pebbles'
 
@@ -41,7 +41,7 @@ export default function Welcome() {
       <div className="text-center lg:text-left">
         <Pebbles sections={SAMPLE} className="mx-auto h-44 lg:mx-0 lg:h-64" />
         <h1 className="title t-xl mt-4">
-          Cairn. <em>Build your year one stone at a time.</em>
+          {APP_NAME}. <em>Build your year one stone at a time.</em>
         </h1>
         <p className="mx-auto mt-3 max-w-md text-lg text-muted lg:mx-0">
           Goals, habits, studies, projects, money and notes in one calm planner.

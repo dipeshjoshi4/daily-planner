@@ -1,13 +1,15 @@
 // Download the planner as a file, and load it back.
 
+import { APP_NAME } from './constants'
 import { createEmptyData, DATA_VERSION } from './defaults'
 import { todayKey } from './dates'
 
+// The 'cairn' mark inside the file is the app's first name. It stays, so old backups still load.
 export function downloadBackup(data) {
   const file = new Blob([JSON.stringify({ app: 'cairn', version: DATA_VERSION, data }, null, 2)], { type: 'application/json' })
   const link = document.createElement('a')
   link.href = URL.createObjectURL(file)
-  link.download = `cairn-backup-${todayKey()}.json`
+  link.download = `${APP_NAME.toLowerCase()}-backup-${todayKey()}.json`
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }
@@ -20,10 +22,10 @@ export function parseBackup(text) {
   try {
     file = JSON.parse(text)
   } catch {
-    throw new Error('This is not a Cairn backup file.')
+    throw new Error(`This is not a ${APP_NAME} backup file.`)
   }
-  if (file?.app !== 'cairn' || typeof file.data?.profile?.name !== 'string') throw new Error('This is not a Cairn backup file.')
-  if (file.version > DATA_VERSION) throw new Error('This backup comes from a newer version of Cairn.')
+  if (file?.app !== 'cairn' || typeof file.data?.profile?.name !== 'string') throw new Error(`This is not a ${APP_NAME} backup file.`)
+  if (file.version > DATA_VERSION) throw new Error(`This backup comes from a newer version of ${APP_NAME}.`)
 
   // Anything missing is filled with an empty value, so old backups keep working.
   const empty = createEmptyData({ name: file.data.profile.name })

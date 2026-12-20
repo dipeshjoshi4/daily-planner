@@ -1,5 +1,7 @@
 // Fixed lists used across the app.
 
+export const APP_NAME = 'Dipesh'
+
 export const MOODS = [
   { id: 'burgundy', name: 'Burgundy', swatch: '#8d2f4d' },
   { id: 'terracotta', name: 'Terracotta', swatch: '#b4603f' },
