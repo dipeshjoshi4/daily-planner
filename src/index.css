@@ -1,0 +1,415 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/cormorant-garamond/wght.css';
+@import '@fontsource-variable/cormorant-garamond/wght-italic.css';
+@import '@fontsource-variable/jost/wght.css';
+@import '@fontsource-variable/urbanist/wght.css';
+
+/* Tailwind names for the theme variables below: bg-card, text-muted … */
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-card: var(--card);
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-pill: var(--pill);
+  --color-pill-ink: var(--pill-ink);
+  --color-accent: var(--accent);
+  --color-danger: var(--danger);
+}
+
+/* ---------- Colour moods: each one is just a hue and a strength ---------- */
+:root { --h: 2; --c: 0.13; }
+[data-mood='terracotta'] { --h: 40; --c: 0.11; }
+[data-mood='sand'] { --h: 75; --c: 0.05; }
+[data-mood='olive'] { --h: 115; --c: 0.07; }
+[data-mood='mustard'] { --h: 82; --c: 0.095; }
+[data-mood='cream'] { --h: 55; --c: 0.028; }
+
+/* Night: a warm glow with glass cards and serif titles. */
+:root,
+[data-mode='night'] {
+  color-scheme: dark;
+  --bg: oklch(0.21 calc(var(--c) * 0.55) var(--h));
+  --glow-a: oklch(0.45 calc(var(--c) * 1.02) var(--h));
+  --glow-b: oklch(0.4 calc(var(--c) * 0.9) calc(var(--h) - 9));
+  --glow-c: oklch(0.52 calc(var(--c) * 0.9) calc(var(--h) + 9));
+  --panel: oklch(0.29 calc(var(--c) * 0.7) var(--h));
+  --card: oklch(0.96 0.02 var(--h) / 0.085);
+  --soft: oklch(0.96 0.02 var(--h) / 0.12);
+  --line: oklch(0.96 0.02 var(--h) / 0.2);
+  --ink: oklch(0.975 0.012 var(--h));
+  --muted: oklch(0.885 0.03 var(--h));
+  --pill: oklch(0.975 0.012 var(--h));
+  --pill-ink: oklch(0.27 calc(var(--c) * 0.8) var(--h));
+  --accent: oklch(0.86 calc(var(--c) * 0.7 + 0.03) calc(var(--h) + 25));
+  --danger: oklch(0.86 0.09 25);
+  --shadow: none;
+  --font-title: 'Cormorant Garamond Variable', Georgia, serif;
+  --font-body: 'Jost Variable', system-ui, sans-serif;
+  --title-weight: 500;
+  --title-tracking: 0;
+  --title-scale: 1.14;
+  --wheel-text: 1;
+  --wheel-style: italic;
+  --cat-1: #e2713f;
+  --cat-2: #4b9ade;
+  --cat-3: #c48f12;
+  --cat-4: #12a68f;
+  --cat-5: #a685e6;
+  --cat-6: #55a83c;
+  --cat-7: #e8508c;
+  --cat-other: #a39a9c;
+}
+
+/* Paper: warm beige, white cards, bold rounded titles, black pills. */
+[data-mode='paper'] {
+  color-scheme: light;
+  --bg: oklch(0.91 calc(var(--c) * 0.1 + 0.008) calc(var(--h) * 0.4 + 40));
+  --glow-a: oklch(0.935 calc(var(--c) * 0.12 + 0.008) calc(var(--h) * 0.4 + 40));
+  --glow-b: oklch(0.885 calc(var(--c) * 0.14 + 0.01) calc(var(--h) * 0.4 + 40));
+  --glow-c: oklch(0.95 0.008 70);
+  --panel: oklch(0.985 0.004 70);
+  --card: oklch(0.985 0.004 70);
+  --soft: oklch(0.935 0.01 70);
+  --line: oklch(0.2 0.01 60 / 0.13);
+  --ink: oklch(0.2 0.008 60);
+  --muted: oklch(0.45 0.015 60);
+  --pill: oklch(0.19 0.006 60);
+  --pill-ink: oklch(0.985 0.004 70);
+  --accent: oklch(0.52 calc(var(--c) * 1.05 + 0.015) var(--h));
+  --danger: oklch(0.5 0.17 27);
+  --shadow: 0 1px 2px rgb(60 40 20 / 0.05), 0 10px 30px -18px rgb(60 40 20 / 0.25);
+  --font-title: 'Urbanist Variable', system-ui, sans-serif;
+  --font-body: 'Urbanist Variable', system-ui, sans-serif;
+  --title-weight: 750;
+  --title-tracking: -0.025em;
+  --title-scale: 1;
+  --wheel-text: 0.8;
+  --wheel-style: normal;
+  --cat-1: #c9562e;
+  --cat-2: #2c7fc0;
+  --cat-3: #cf9314;
+  --cat-4: #0c9a84;
+  --cat-5: #8650b8;
+  --cat-6: #3f8a2c;
+  --cat-7: #d94f88;
+  --cat-other: #8c8580;
+}
+
+/* ---------- Base ---------- */
+@layer base {
+  html {
+    background: var(--bg);
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    min-height: 100dvh;
+    overflow-x: clip;
+    font-family: var(--font-body);
+    line-height: 1.5;
+    color: var(--ink);
+  }
+  [data-mode='paper'] body {
+    font-weight: 500;
+  }
+  button,
+  label:has(input[type='checkbox']),
+  select,
+  summary {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  ::selection {
+    background: var(--pill);
+    color: var(--pill-ink);
+  }
+  ::placeholder {
+    color: var(--muted);
+    opacity: 0.75;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+  }
+}
+
+/* ---------- Small shared pieces ---------- */
+@layer components {
+  .title {
+    font-family: var(--font-title);
+    font-weight: var(--title-weight);
+    letter-spacing: var(--title-tracking);
+    line-height: 1.08;
+  }
+  .title em {
+    font-style: italic;
+  }
+  [data-mode='paper'] .title em {
+    font-style: normal;
+    color: var(--accent);
+  }
+  .t-xl {
+    font-size: calc(clamp(2.1rem, 1.5rem + 2.6vw, 3.5rem) * var(--title-scale));
+  }
+  .t-lg {
+    font-size: calc(1.75rem * var(--title-scale));
+  }
+  .t-md {
+    font-size: calc(1.2rem * var(--title-scale));
+    line-height: 1.2;
+  }
+  .num {
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  .card {
+    min-width: 0;
+    padding: 1.25rem;
+    border: 1px solid var(--line);
+    border-radius: 1.5rem;
+    background: var(--card);
+    box-shadow: var(--shadow);
+  }
+  [data-mode='paper'] .card {
+    border-color: transparent;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 2.5rem;
+    padding: 0.4rem 1.05rem;
+    border-radius: 999px;
+    font-weight: 500;
+    white-space: nowrap;
+    transition:
+      background-color 0.2s,
+      scale 0.15s,
+      opacity 0.2s;
+  }
+  .btn:active:not(:disabled) {
+    scale: 0.97;
+  }
+  .btn-main {
+    background: var(--pill);
+    color: var(--pill-ink);
+  }
+  .btn-main:hover:not(:disabled) {
+    opacity: 0.88;
+  }
+  .btn-soft {
+    background: var(--soft);
+  }
+  .btn-soft:hover:not(:disabled) {
+    background: var(--line);
+  }
+  .icon-btn {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 999px;
+    color: var(--muted);
+    transition:
+      background-color 0.2s,
+      color 0.2s;
+  }
+  .icon-btn:hover,
+  .icon-btn[aria-pressed='true'] {
+    background: var(--soft);
+    color: var(--ink);
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.25rem;
+    padding: 0.3rem 0.95rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    transition:
+      background-color 0.2s,
+      color 0.2s;
+  }
+  .chip:hover {
+    background: var(--soft);
+  }
+  .chip[aria-pressed='true'] {
+    border-color: transparent;
+    background: var(--pill);
+    color: var(--pill-ink);
+  }
+
+  .field {
+    width: 100%;
+    min-width: 0;
+    min-height: 2.5rem;
+    padding: 0.45rem 0.9rem;
+    border: 1px solid var(--line);
+    border-radius: 0.9rem;
+    background: var(--soft);
+    color: var(--ink);
+    transition: border-color 0.2s;
+  }
+  .field:focus {
+    border-color: var(--accent);
+    outline: none;
+  }
+  select.field option {
+    background: var(--panel);
+    color: var(--ink);
+  }
+  textarea.field {
+    resize: vertical;
+  }
+  .label {
+    display: grid;
+    gap: 0.3rem;
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+  .label .field {
+    font-size: 1rem;
+  }
+}
+
+/* ---------- Dialogs ---------- */
+dialog {
+  margin: auto;
+  background: transparent;
+  color: var(--ink);
+  opacity: 0;
+  translate: 0 12px;
+  transition:
+    opacity 0.25s,
+    translate 0.25s,
+    display 0.25s allow-discrete,
+    overlay 0.25s allow-discrete;
+}
+dialog[open] {
+  opacity: 1;
+  translate: 0 0;
+}
+@starting-style {
+  dialog[open] {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+dialog::backdrop {
+  background: oklch(0.15 0.02 var(--h) / 0.55);
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+
+/* ---------- Notebook ---------- */
+.paper-lines {
+  background-image: linear-gradient(transparent calc(2rem - 1px), var(--line) calc(2rem - 1px));
+  background-position: 0 1.5rem;
+  background-size: 100% 2rem;
+}
+.note {
+  min-height: 34rem;
+  padding: 1.5rem 0;
+  line-height: 2rem;
+  outline: none;
+  overflow-wrap: anywhere;
+}
+.note h1 {
+  padding-block: 1rem;
+  font: var(--title-weight) 1.9rem/2rem var(--font-title);
+}
+.note h2 {
+  font: var(--title-weight) 1.45rem/2rem var(--font-title);
+}
+.note ul:not([data-type]) {
+  padding-left: 1.5rem;
+  list-style: disc;
+}
+.note ol {
+  padding-left: 1.5rem;
+  list-style: decimal;
+}
+.note ul[data-type='taskList'] li {
+  display: flex;
+  gap: 0.6rem;
+}
+.note ul[data-type='taskList'] li > div {
+  flex: 1;
+  min-width: 0;
+}
+.note ul[data-type='taskList'] input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--accent);
+  vertical-align: -0.15rem;
+}
+.note li[data-checked='true'] > div {
+  opacity: 0.65;
+  text-decoration: line-through;
+}
+.note hr {
+  height: 2rem;
+  border: 0;
+  background: linear-gradient(var(--muted), var(--muted)) center / 100% 1px no-repeat;
+}
+.note img {
+  max-width: min(100%, 30rem);
+  margin: 0.5rem 0;
+  border-radius: 0.9rem;
+}
+.note .ProseMirror-selectednode {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.note mark {
+  padding: 0 0.15em;
+  border-radius: 0.25rem;
+  color: #221a12;
+}
+.note a {
+  text-decoration: underline;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+/* The wheel spins into place when the menu opens. */
+.wheel-in {
+  animation: wheel-in 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes wheel-in {
+  from {
+    rotate: -140deg;
+    scale: 0.4;
+    opacity: 0;
+  }
+}
