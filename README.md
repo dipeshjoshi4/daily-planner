@@ -2,6 +2,8 @@
 
 A calm daily planner in React. A cairn is a small stack of stones that marks a path. Here, every part of your day is a stone that fills with colour as you get things done.
 
+**Live site: https://dipeshjoshi4.github.io/daily-planner/**
+
 Click **Try the demo** on the first page to look around with sample data.
 
 ## What is inside
