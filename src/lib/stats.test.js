@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyData, upgradeData } from './defaults'
 import { addDays, monthGrid, weekday } from './dates'
-import { dayProgress, goalPercent, monthMoney, occursOn, postLength, streak, wokeOnTime } from './stats'
+import { dayProgress, goalPercent, monthMoney, occursOn, postLength, streak, wokeOnTime, underScreenLimit, screenStreak, hoursMinutes } from './stats'
 
 const TODAY = '2026-12-20'
 
@@ -65,6 +65,18 @@ describe('money', () => {
     expect(monthMoney(data, '2026-12')).toMatchObject({ income: 1000, spent: 500, left: 500, billsToPay: 50 })
     data.money.investments.push({ id: 'v', month: '2026-12', name: 'SIP', amount: 100 }, { id: 'w', month: '2026-11', name: 'SIP', amount: 100 })
     expect(monthMoney(data, '2026-12')).toMatchObject({ invested: 100, left: 400 })
+  })
+})
+
+describe('screen time', () => {
+  it('counts days at or under the limit', () => {
+    const data = createEmptyData({ name: 'S', today: TODAY })
+    data.days[TODAY] = { screen: 200, screenTarget: 180 }
+    data.days[addDays(TODAY, -1)] = { screen: 180, screenTarget: 180 }
+    data.days[addDays(TODAY, -2)] = { screen: 90, screenTarget: 180 }
+    expect(underScreenLimit(data.days[TODAY])).toBe(false)
+    expect(screenStreak(data, TODAY)).toBe(2)
+    expect(hoursMinutes(185)).toBe('3h 05m')
   })
 })
 

@@ -4,7 +4,7 @@
 import { SECTIONS, WAKE_GRACE_MINUTES } from './constants'
 import { addDays, daysInMonth, monthOf, toMinutes, weekday } from './dates'
 
-const EMPTY_DAY = { water: 0, energy: null, mood: null, top3: [], oneThing: null, trackers: {}, habits: {}, care: {}, notes: '', wake: null }
+const EMPTY_DAY = { water: 0, energy: null, mood: null, top3: [], oneThing: null, trackers: {}, habits: {}, care: {}, notes: '', wake: null, screen: null }
 
 export const getDay = (data, key) => ({ ...EMPTY_DAY, ...data.days[key] })
 
@@ -109,6 +109,11 @@ export const habitStreak = (data, habitId, today) => streak(today, (key) => Bool
 export const wokeOnTime = (day) =>
   Boolean(day?.wake) && toMinutes(day.wake) <= toMinutes(day.wakeTarget) + WAKE_GRACE_MINUTES
 export const wakeStreak = (data, today) => streak(today, (key) => wokeOnTime(data.days[key]))
+
+/** Screen time is in minutes. A day counts when it stayed at or under that day's limit. */
+export const underScreenLimit = (day) => typeof day?.screen === 'number' && day.screen <= (day.screenTarget ?? Infinity)
+export const screenStreak = (data, today) => streak(today, (key) => underScreenLimit(data.days[key]))
+export const hoursMinutes = (minutes) => `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, '0')}m`
 
 /* ---------- Habits ---------- */
 
