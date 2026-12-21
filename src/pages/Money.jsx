@@ -6,7 +6,7 @@ import { useToday } from '../lib/hooks'
 import { useT } from '../lib/i18n'
 import { addDays, addMonths, daysInMonth, format, monthName, monthOf, shortDate, weekDays, WEEKDAYS } from '../lib/dates'
 import { monthMoney, percent, rupees } from '../lib/stats'
-import { SPEND_CATEGORIES, spendColor } from '../lib/constants'
+import { INVEST_FILL, outColor, SPEND_CATEGORIES, spendColor } from '../lib/constants'
 import { Bar, Card, CountUp, DeleteButton, Empty, PageHead, Tabs, Tick } from '../components/ui'
 import { SimpleBars, StackedBar } from '../components/charts'
 
@@ -56,6 +56,8 @@ function MonthView({ month, today }) {
     useData((d) => d),
     month,
   )
+  // Spending plus investments: everything that left this month, biggest first.
+  const outgoing = [...money.categories, ...(money.invested > 0 ? [{ label: 'Invested', value: money.invested }] : [])].sort((a, b) => b.value - a.value)
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[1.5fr_1fr]">
       <div className="grid min-w-0 gap-4">
@@ -69,18 +71,18 @@ function MonthView({ month, today }) {
             {money.invested > 0 && `, ${rupees(money.invested)} invested`}
             {money.billsToPay > 0 && `, ${rupees(money.billsToPay)} in bills to pay`}
           </p>
-          <StackedBar items={money.categories} color={spendColor} format={rupees} />
+          <StackedBar items={outgoing} color={outColor} format={rupees} />
         </Card>
         <AddExpense today={today} />
         <Card title="Where it went">
-          {money.categories.length ? (
+          {outgoing.length ? (
             <ul className="grid gap-3">
-              {money.categories.map((c) => (
+              {outgoing.map((c) => (
                 <li key={c.label} className="grid grid-cols-[4.5rem_1fr_5.5rem] items-center gap-3">
                   <span>{c.label}</span>
-                  <Bar percent={percent(c.value, money.categories[0].value)} color={spendColor(c.label)} label={c.label} />
+                  <Bar percent={percent(c.value, outgoing[0].value)} color={outColor(c.label)} label={c.label} />
                   <span className="num text-right text-sm">
-                    {rupees(c.value)} <span className="text-muted">{percent(c.value, money.spent)}%</span>
+                    {rupees(c.value)} <span className="text-muted">{percent(c.value, money.spent + money.invested)}%</span>
                   </span>
                 </li>
               ))}
@@ -251,7 +253,7 @@ function Investments({ month, invested }) {
       </p>
       {investTarget > 0 && (
         <div className="mt-2">
-          <Bar percent={percent(invested, investTarget)} color="var(--cat-6)" label="Invested this month" />
+          <Bar percent={percent(invested, investTarget)} color={INVEST_FILL} label="Invested this month" />
         </div>
       )}
       {items.length === 0 && last.length > 0 && (

@@ -22,6 +22,10 @@ export const spendColor = (category) => {
   return i >= 0 && i < 7 ? `var(--cat-${i + 1})` : 'var(--cat-other)'
 }
 
+// Invested money gets stripes instead of a ninth colour, so it never looks like a spending category.
+export const INVEST_FILL = 'repeating-linear-gradient(135deg, var(--ink) 0 3px, color-mix(in oklab, var(--ink) 55%, transparent) 3px 6px)'
+export const outColor = (label) => (label === 'Invested' ? INVEST_FILL : spendColor(label))
+
 export const MOOD_WORDS = ['Heavy', 'Low', 'Okay', 'Good', 'Bright']
 export const ENERGY_WORDS = ['Low', 'Slow', 'Steady', 'Good', 'Great']
 
