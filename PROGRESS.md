@@ -90,3 +90,5 @@
 | X Posts | Drafts, character count, posted streak | ✅ |
 | Rules | Add, edit, reorder | ✅ |
 | Settings | Download and load a backup | ✅ |
+| Report | Button next to the light and dark switch; one month at a time, heading gives the exact dates | ✅ |
+| Report | Wake-up, screen time, focus, habits, days done, money, jobs, posts, projects, with charts | ✅ |

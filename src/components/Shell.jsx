@@ -3,8 +3,8 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { motion } from 'motion/react'
-import { ChartPie, Moon, Settings, Sun, Timer } from 'lucide-react'
-import { ALL_PAGES, PHONE_BAR, TOP_BAR } from '../lib/pages'
+import { ChartBar, ChartPie, Moon, Settings, Sun, Timer } from 'lucide-react'
+import { ALL_PAGES, PHONE_BAR, TOP_BAR, REPORT_PAGE } from '../lib/pages'
 import { APP_NAME } from '../lib/constants'
 import { closeAccount, update, useData, usePlanner } from '../lib/store'
 import { storage } from '../lib/storage'
@@ -20,7 +20,7 @@ export function Shell() {
 
   useEffect(() => {
     window.scrollTo(0, 0)
-    const page = ALL_PAGES.find((p) => p.path === pathname)
+    const page = [...ALL_PAGES, REPORT_PAGE].find((p) => p.path === pathname)
     document.title = page ? `${page.name} · ${APP_NAME}` : `${APP_NAME} · daily planner`
   }, [pathname])
 
@@ -102,6 +102,10 @@ function TopBar({ onWheel }) {
         <span className={`hidden items-center gap-1.5 pr-1 text-sm xl:flex ${saveState === 'error' ? 'text-danger' : 'text-muted'}`} title={storage.label}>
           {{ saved: 'Saved', saving: 'Saving…', error: 'Not saved' }[saveState]}
         </span>
+        <NavLink to="/report" className={({ isActive }) => `btn px-3 ${isActive ? 'btn-main' : 'btn-soft'}`} aria-label="Report">
+          <ChartBar size={17} />
+          <span className="hidden sm:inline">Report</span>
+        </NavLink>
         <button
           className="btn btn-soft px-3"
           aria-label={lang === 'en' ? 'Switch to Hindi in English letters' : 'Switch to English'}

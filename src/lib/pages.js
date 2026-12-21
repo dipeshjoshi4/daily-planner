@@ -2,6 +2,7 @@
 
 import {
   BookOpen,
+  ChartBar,
   Briefcase,
   CalendarDays,
   Flag,
@@ -38,6 +39,8 @@ export const OUTER_PAGES = [
 ]
 
 export const ALL_PAGES = [...INNER_PAGES, ...OUTER_PAGES]
+/** Opened from its own button next to the light and dark switch, so it is not on the wheel. */
+export const REPORT_PAGE = { path: '/report', name: 'Report', icon: ChartBar }
 const pick = (...paths) => paths.map((path) => ALL_PAGES.find((page) => page.path === path))
 
 export const TOP_BAR = pick('/today', '/year', '/calendar', '/habits', '/goals', '/studies', '/projects', '/money')

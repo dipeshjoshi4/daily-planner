@@ -2,7 +2,7 @@
 // No React in here, which makes them easy to test (see stats.test.js).
 
 import { SECTIONS } from './constants'
-import { addDays, daysInMonth, monthOf, weekday } from './dates'
+import { addDays, daysInMonth, monthOf, toMinutes, weekday } from './dates'
 
 const EMPTY_DAY = { water: 0, energy: null, mood: null, top3: [], oneThing: null, trackers: {}, habits: {}, care: {}, notes: '', wake: null, screen: null }
 
@@ -236,3 +236,72 @@ export function postLength(text) {
 /* ---------- Formatting ---------- */
 
 export const rupees = (amount) => `${amount < 0 ? '−' : ''}₹${Math.abs(Math.round(amount)).toLocaleString('en-IN')}`
+
+/* ---------- Report ---------- */
+
+const average = (list) => (list.length ? Math.round(list.reduce((a, b) => a + b, 0) / list.length) : null)
+/** Minutes after midnight back to "HH:MM". */
+export const clockTime = (minutes) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
+
+/** The first day anything was noted: the account's start, or an older day if one has data. */
+export function firstUse(data) {
+  return Object.keys(data.days).reduce((first, key) => (key < first ? key : first), data.createdAt)
+}
+
+/**
+ * The days a month's report covers: from the 1st, or the first day of use if later,
+ * to the last day of the month, or today if the month is not over. Null when nothing is covered.
+ */
+export function reportRange(data, month, today) {
+  const first = `${month}-01`
+  const last = `${month}-${String(daysInMonth(month)).padStart(2, '0')}`
+  const startedOn = firstUse(data)
+  const start = first < startedOn ? startedOn : first
+  const end = last > today ? today : last
+  if (start > end) return null
+  const days = []
+  for (let key = start; key <= end; key = addDays(key, 1)) days.push(key)
+  const kind = start === first && end === last ? 'Full month' : start === first ? 'Month so far' : end === last ? 'From your first day' : 'From your first day so far'
+  return { month, start, end, days, kind }
+}
+
+/** Everything the Report page shows, for the days of one range. */
+export function buildReport(data, range) {
+  const { days, start, end, month } = range
+  const inRange = (key) => key && key >= start && key <= end
+  const series = (read) => days.map((key) => ({ key, value: read(data.days[key] ?? {}, key) }))
+
+  const wake = series((d) => (d.wake ? toMinutes(d.wake) : null))
+  const wakeNoted = wake.map((w) => w.value).filter((v) => v !== null)
+  const screen = series((d) => (typeof d.screen === 'number' ? d.screen : null))
+  const screenNoted = screen.map((x) => x.value).filter((v) => v !== null)
+  const focus = series((_, key) => minutesOn(data, key))
+  const focusTotal = focus.reduce((total, f) => total + f.value, 0)
+  const progress = series((_, key) => dayProgress(data, key).percent)
+
+  const sessions = data.studies.sessions.filter((x) => inRange(x.date))
+  const bySubject = {}
+  for (const x of sessions) bySubject[x.subjectId ?? ''] = (bySubject[x.subjectId ?? ''] ?? 0) + x.minutes
+  const subjects = Object.entries(bySubject)
+    .map(([id, minutes]) => ({ name: data.studies.subjects.find((x) => x.id === id)?.name ?? 'No subject', minutes }))
+    .sort((a, b) => b.minutes - a.minutes)
+
+  const habits = data.habits.map((habit) => {
+    const active = days.filter((key) => !habit.createdAt || key >= habit.createdAt)
+    const done = active.filter((key) => data.days[key]?.habits?.[habit.id]).length
+    return { id: habit.id, name: habit.name, done, total: active.length, percent: percent(done, active.length) }
+  })
+  const best = (list) => list.reduce((top, item) => (item.value !== null && (top === null || item.value > top.value) ? item : top), null)
+
+  return {
+    wake: { days: wake, noted: wakeNoted.length, average: average(wakeNoted), earliest: wakeNoted.length ? Math.min(...wakeNoted) : null, latest: wakeNoted.length ? Math.max(...wakeNoted) : null },
+    screen: { days: screen, noted: screenNoted.length, total: screenNoted.reduce((a, b) => a + b, 0), average: average(screenNoted), highest: best(screen) },
+    focus: { days: focus, total: focusTotal, average: Math.round(focusTotal / days.length), activeDays: focus.filter((f) => f.value > 0).length, best: focusTotal ? best(focus) : null, subjects },
+    habits: { list: habits, percent: habitPercent(data, days) },
+    progress: { days: progress, average: average(progress.map((p) => p.value)), best: best(progress) },
+    money: monthMoney(data, month),
+    jobsSent: data.jobs.filter((j) => j.stage !== 'Saved' && inRange(j.date)).length,
+    posted: data.posts.filter((p) => p.status === 'posted' && inRange(p.postedAt)).length,
+    projects: Object.fromEntries(['Idea', 'Building', 'Shipped'].map((stage) => [stage, data.projects.filter((p) => p.stage === stage).length])),
+  }
+}

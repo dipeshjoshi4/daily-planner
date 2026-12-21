@@ -26,6 +26,7 @@ const PAGES = {
   notebook: lazy(() => import('./pages/Notebook')),
   rules: lazy(() => import('./pages/Rules')),
   settings: lazy(() => import('./pages/Settings')),
+  report: lazy(() => import('./pages/Report')),
 }
 
 export default function App() {

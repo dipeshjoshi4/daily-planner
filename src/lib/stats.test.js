@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyData, upgradeData } from './defaults'
 import { addDays, monthGrid, weekday } from './dates'
-import { dayProgress, goalPercent, monthMoney, occursOn, postLength, streak, wakeStreak, screenStreak, hoursMinutes } from './stats'
+import { dayProgress, goalPercent, monthMoney, occursOn, postLength, streak, wakeStreak, screenStreak, hoursMinutes, reportRange, buildReport } from './stats'
 
 const TODAY = '2026-12-20'
 
@@ -77,6 +77,28 @@ describe('screen time', () => {
     expect(screenStreak(data, TODAY)).toBe(2)
     expect(wakeStreak(data, TODAY)).toBe(1)
     expect(hoursMinutes(185)).toBe('3h 05m')
+  })
+})
+
+describe('report', () => {
+  it('covers the month so far, or from the first day of use', () => {
+    const data = createEmptyData({ name: 'R', today: '2026-12-10' })
+    expect(reportRange(data, '2026-12', '2026-12-21')).toMatchObject({ start: '2026-12-10', end: '2026-12-21', kind: 'From your first day so far' })
+    expect(reportRange(data, '2026-11', '2026-12-21')).toBeNull()
+    data.days['2026-11-03'] = { wake: '07:00' }
+    expect(reportRange(data, '2026-11', '2026-12-21')).toMatchObject({ start: '2026-11-03', end: '2026-11-30', kind: 'From your first day' })
+    expect(reportRange(data, '2026-12', '2026-12-21')).toMatchObject({ start: '2026-12-01', kind: 'Month so far' })
+    expect(reportRange(data, '2026-12', '2026-12-21').days).toHaveLength(21)
+  })
+  it('adds up wake-up, screen time and focus', () => {
+    const data = createEmptyData({ name: 'R', today: '2026-12-01' })
+    data.days['2026-12-01'] = { wake: '06:00', screen: 120 }
+    data.days['2026-12-02'] = { wake: '07:00', screen: 60 }
+    data.studies.sessions.push({ id: 's', date: '2026-12-02', subjectId: null, minutes: 50 })
+    const report = buildReport(data, reportRange(data, '2026-12', '2026-12-03'))
+    expect(report.wake).toMatchObject({ noted: 2, average: 390, earliest: 360, latest: 420 })
+    expect(report.screen).toMatchObject({ noted: 2, total: 180, average: 90 })
+    expect(report.focus).toMatchObject({ total: 50, activeDays: 1 })
   })
 })
 
