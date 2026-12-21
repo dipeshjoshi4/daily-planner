@@ -30,13 +30,28 @@ export function createEmptyData({ name, today = todayKey() }) {
     groceries: { lists: [{ id: newId(), name: 'Groceries', items: [] }], meals: {} },
     care: { types: [], week: Array(7).fill(null), swaps: {}, products: [] },
     notebook: { pages: [] },
-    money: { income: [], expenses: [], bills: [], savings: { label: 'Savings', current: 0, target: 0 } },
+    money: { income: [], expenses: [], bills: [], investments: [], investTarget: 0, savings: { label: 'Savings', current: 0, target: 0 } },
     studies: { dailyTarget: 120, subjects: [], sessions: [] },
     projects: [],
     jobs: [],
     posts: [],
     rules: [],
   }
+}
+
+/**
+ * Saved data from an older version may miss newer fields, like money.investments.
+ * This fills them in with empty values and keeps everything that is there.
+ */
+export function upgradeData(data) {
+  const empty = createEmptyData({ name: data.profile?.name ?? '' })
+  const upgraded = { ...empty, ...data }
+  for (const key of Object.keys(empty)) {
+    const value = empty[key]
+    if (value && typeof value === 'object' && !Array.isArray(value)) upgraded[key] = { ...value, ...upgraded[key] }
+  }
+  upgraded.profile = { ...empty.profile, ...data.profile }
+  return upgraded
 }
 
 export const GOAL_IDEAS = [

@@ -77,10 +77,11 @@ function WakeUp({ today }) {
   const data = useData((d) => d)
   const target = data.wake.target
   const day = data.days[today]
-  const setWake = (wake) =>
-    updateDay(today, (d) => {
+  // A day keeps the target it had, so changing the target later does not rewrite history.
+  const setWake = (key, wake) =>
+    updateDay(key, (d) => {
       d.wake = wake || null
-      d.wakeTarget = target
+      d.wakeTarget ??= target
     })
 
   return (
@@ -94,16 +95,30 @@ function WakeUp({ today }) {
             <p className="title num text-5xl">{time12(day.wake)}</p>
             <p className="text-muted">{wokeOnTime(day) ? 'On time. Well done.' : `Later than ${time12(day.wakeTarget)}. Tomorrow is a new try.`}</p>
             <label className="label grid-flow-col items-center gap-2">
-              Fix the time
-              <input className="field w-36" type="time" value={day.wake} onChange={(e) => setWake(e.target.value)} />
+              I woke up at
+              <input className="field w-36" type="time" value={day.wake} onChange={(e) => setWake(today, e.target.value)} />
             </label>
           </>
         ) : (
           <>
             <p className="title t-lg">Target: {time12(target)}</p>
-            <button className="btn btn-main min-h-14 px-10 text-lg" onClick={() => setWake(nowTime())}>
+            <button className="btn btn-main min-h-14 px-10 text-lg" onClick={() => setWake(today, nowTime())}>
               {t("I'm up")}
             </button>
+            <form
+              className="flex flex-wrap items-center justify-center gap-2"
+              onSubmit={(event) => {
+                event.preventDefault()
+                const { woke } = Object.fromEntries(new FormData(event.currentTarget))
+                if (woke) setWake(today, woke)
+              }}
+            >
+              <label className="label grid-flow-col items-center gap-2">
+                or I woke up at
+                <input className="field w-36" type="time" name="woke" required />
+              </label>
+              <button className="btn btn-soft">Save</button>
+            </form>
             <p className="text-sm text-muted">Up to 15 minutes late still counts.</p>
           </>
         )}
@@ -112,7 +127,8 @@ function WakeUp({ today }) {
         Target time
         <input className="field w-36" type="time" required value={target} onChange={(e) => e.target.value && update((d) => void (d.wake.target = e.target.value))} />
       </label>
-      <ul className="mt-4 grid gap-1.5">
+      <h3 className="mt-5 mb-1 text-sm text-muted">Last 7 days. Type a time to add or change it.</h3>
+      <ul className="grid gap-1.5">
         {lastDays(today, 7)
           .reverse()
           .map((key) => {
@@ -120,8 +136,15 @@ function WakeUp({ today }) {
             return (
               <li key={key} className="flex items-center gap-3 text-sm">
                 <span className="w-24 text-muted">{format(key, { weekday: 'short', day: 'numeric', month: 'short' })}</span>
-                <i className={`size-2.5 rounded-full ${wokeOnTime(past) ? 'bg-pill' : 'bg-line'}`} />
-                <span className="num">{past?.wake ? `${time12(past.wake)}, ${wokeOnTime(past) ? 'on time' : 'late'}` : 'Not noted'}</span>
+                <i className={`size-2.5 flex-none rounded-full ${wokeOnTime(past) ? 'bg-pill' : 'bg-line'}`} />
+                <input
+                  className="field num min-h-9 w-32 py-1"
+                  type="time"
+                  aria-label={`Wake-up time on ${format(key, { weekday: 'long', day: 'numeric', month: 'long' })}`}
+                  value={past?.wake ?? ''}
+                  onChange={(e) => setWake(key, e.target.value)}
+                />
+                <span className="whitespace-nowrap text-muted">{past?.wake && (wokeOnTime(past) ? 'on time' : 'late')}</span>
               </li>
             )
           })}

@@ -169,6 +169,7 @@ export function monthMoney(data, month) {
   const monthBills = bills.filter((b) => !b.from || b.from <= month)
   const paidBills = monthBills.filter((b) => b.paid?.[month])
   const incomeTotal = sum(income.filter((i) => i.month === month))
+  const invested = sum(data.money.investments.filter((i) => i.month === month))
 
   const byCategory = {}
   spentItems.forEach((e) => (byCategory[e.category] = (byCategory[e.category] ?? 0) + e.amount))
@@ -183,7 +184,8 @@ export function monthMoney(data, month) {
   return {
     income: incomeTotal,
     spent,
-    left: incomeTotal - spent,
+    invested,
+    left: incomeTotal - spent - invested,
     billsToPay: sum(monthBills) - sum(paidBills),
     bills: monthBills,
     items: spentItems,

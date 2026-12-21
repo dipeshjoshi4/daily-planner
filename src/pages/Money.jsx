@@ -65,7 +65,8 @@ function MonthView({ month, today }) {
             <CountUp value={money.left} format={rupees} />
           </p>
           <p className="num mb-5 text-muted">
-            {rupees(money.income)} in, {rupees(money.spent)} out
+            {rupees(money.income)} in, {rupees(money.spent)} spent
+            {money.invested > 0 && `, ${rupees(money.invested)} invested`}
             {money.billsToPay > 0 && `, ${rupees(money.billsToPay)} in bills to pay`}
           </p>
           <StackedBar items={money.categories} color={spendColor} format={rupees} />
@@ -92,6 +93,7 @@ function MonthView({ month, today }) {
       </div>
       <div className="grid min-w-0 gap-4">
         <Income month={month} />
+        <Investments month={month} invested={money.invested} />
         <Bills bills={money.bills} month={month} today={today} />
         <Savings />
         <Card title="Spending by week" aside="Without bills">
@@ -234,6 +236,44 @@ function Income({ month }) {
         ))}
       </ul>
       <NameAmountForm name="Salary, freelance…" button="Add" onAdd={(item) => update((d) => void d.money.income.push({ id: newId(), month, ...item }))} />
+    </Card>
+  )
+}
+
+function Investments({ month, invested }) {
+  const { investments, investTarget } = useData((d) => d.money)
+  const items = investments.filter((i) => i.month === month)
+  const last = investments.filter((i) => i.month === addMonths(month, -1))
+  return (
+    <Card title="Invested this month" aside={investTarget > 0 && `${percent(invested, investTarget)}% of target`}>
+      <p className="title num t-lg">
+        {rupees(invested)} {investTarget > 0 && <span className="text-base font-normal text-muted">of {rupees(investTarget)}</span>}
+      </p>
+      {investTarget > 0 && (
+        <div className="mt-2">
+          <Bar percent={percent(invested, investTarget)} color="var(--cat-6)" label="Invested this month" />
+        </div>
+      )}
+      {items.length === 0 && last.length > 0 && (
+        <button className="btn btn-soft mt-3" onClick={() => updateWithUndo('Copied last month', (d) => void d.money.investments.push(...last.map((i) => ({ ...i, id: newId(), month }))))}>
+          Copy last month
+        </button>
+      )}
+      <ul className="mt-2">
+        {items.map((i) => (
+          <li key={i.id} className="flex items-center gap-3">
+            <span className="min-w-0 flex-1 truncate">{i.name}</span>
+            <span className="num">{rupees(i.amount)}</span>
+            <DeleteButton small label={i.name} onClick={() => removeItem('Investment deleted', (d) => d.money.investments, i.id)} />
+          </li>
+        ))}
+      </ul>
+      <NameAmountForm name="SIP, stocks, gold…" button="Add" onAdd={(item) => update((d) => void d.money.investments.push({ id: newId(), month, ...item }))} />
+      <label className="label mt-3 grid-cols-[1fr_auto] items-center">
+        Monthly target
+        <input className="field w-32" type="number" min="0" placeholder="₹" value={investTarget || ''} onChange={(e) => update((d) => void (d.money.investTarget = Math.max(0, Number(e.target.value))))} />
+      </label>
+      <p className="mt-2 text-sm text-muted">Investments count as money that has left this month, but not as spending.</p>
     </Card>
   )
 }

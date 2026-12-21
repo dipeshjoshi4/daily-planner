@@ -71,6 +71,7 @@
 | --- | --- | --- |
 | Habits | Add, rename, tick past days, streaks | ✅ |
 | Habits | Wake-up: target time, "I'm up", history, streak | ✅ |
+| Habits | Type the time you woke up, for today and the last 7 days | ✅ |
 | Goals | Folder tab, ring, steps with when, why, second bar | ✅ |
 | Calendar | Month grid, add, edit, repeating plans | ✅ |
 | Groceries | Several lists, amounts, week of meals, copy last week | ✅ |
@@ -79,6 +80,7 @@
 | Notebook | Pictures, files up to 3 MB, voice notes, undo and redo | ✅ |
 | Notebook | Pencil, marker and eraser on lined paper | ✅ |
 | Money | Month and week, income, expenses, bills, savings | ✅ |
+| Money | Amount invested each month, with a monthly target | ✅ |
 | Money | Category bar, where it went, spending by week | ✅ |
 | Studies | Focus timer, subjects and topics, hours, streak | ✅ |
 | Projects | Idea, building, shipped, with steps and links | ✅ |

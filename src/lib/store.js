@@ -9,7 +9,7 @@ import { create } from 'zustand'
 import { produce } from 'immer'
 import { storage } from './storage'
 import { createDemoData } from './demo'
-import { createEmptyData } from './defaults'
+import { createEmptyData, upgradeData } from './defaults'
 
 export const usePlanner = create(() => ({
   status: 'loading', // 'loading' | 'ready'
@@ -55,7 +55,7 @@ document.addEventListener('visibilitychange', () => document.hidden && flush())
 storage.onOtherTabSave(async (userId) => {
   if (getState().user?.id !== userId || saveTimer) return
   const data = await storage.loadData(userId)
-  if (data && !saveTimer) setState({ data })
+  if (data && !saveTimer) setState({ data: upgradeData(data) })
 })
 
 /* ---------- Changing data ---------- */
@@ -109,7 +109,8 @@ export function hideToast(id) {
 
 export async function openAccount({ id, name }) {
   await flush()
-  const data = (await storage.loadData(id)) ?? createEmptyData({ name })
+  const saved = await storage.loadData(id)
+  const data = saved ? upgradeData(saved) : createEmptyData({ name })
   storage.setSession(id)
   setState({ user: { id, name, isDemo: false }, data, toast: null })
 }
@@ -118,7 +119,7 @@ export async function openDemo({ fresh = true } = {}) {
   await flush()
   const saved = fresh ? null : await storage.loadData('demo')
   storage.setSession('demo')
-  setState({ user: { id: 'demo', name: 'Sam', isDemo: true }, data: saved ?? createDemoData(), toast: null })
+  setState({ user: { id: 'demo', name: 'Sam', isDemo: true }, data: saved ? upgradeData(saved) : createDemoData(), toast: null })
   if (!saved) scheduleSave()
 }
 

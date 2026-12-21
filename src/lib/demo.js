@@ -213,6 +213,11 @@ export function createDemoData() {
     withId({ name, amount, day, paid: { [lastMonth]: true, ...(i < 2 && { [month]: true }) } }),
   )
   data.money.savings = { label: 'Emergency fund', current: 42000, target: 100000 }
+  data.money.investTarget = 5000
+  data.money.investments = [lastMonth, month].flatMap((m) => [
+    withId({ month: m, name: 'Index fund SIP', amount: 3000 }),
+    withId({ month: m, name: 'Digital gold', amount: 1000 }),
+  ])
 
   const subject = (name, topics) => withId({ name, topics: topics.map(([topic, done]) => withId({ name: topic, done })) })
   data.studies.subjects = [

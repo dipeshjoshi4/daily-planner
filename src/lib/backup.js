@@ -1,7 +1,7 @@
 // Download the planner as a file, and load it back.
 
 import { APP_NAME } from './constants'
-import { createEmptyData, DATA_VERSION } from './defaults'
+import { createEmptyData, DATA_VERSION, upgradeData } from './defaults'
 import { todayKey } from './dates'
 
 // The 'cairn' mark inside the file is the app's first name. It stays, so old backups still load.
@@ -40,5 +40,5 @@ export function parseBackup(text) {
     }
   }
   data.profile.setupDone = true
-  return data
+  return upgradeData(data)
 }

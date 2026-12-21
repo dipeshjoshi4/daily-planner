@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createEmptyData } from './defaults'
+import { createEmptyData, upgradeData } from './defaults'
 import { addDays, monthGrid, weekday } from './dates'
 import { dayProgress, goalPercent, monthMoney, occursOn, postLength, streak, wokeOnTime } from './stats'
 
@@ -63,6 +63,21 @@ describe('money', () => {
     data.money.expenses.push({ id: 'e', date: TODAY, category: 'Food', amount: 200 })
     data.money.bills.push({ id: 'b', name: 'Net', amount: 300, day: 5, paid: { '2026-12': true } }, { id: 'c', name: 'Phone', amount: 50, day: 9, paid: {} })
     expect(monthMoney(data, '2026-12')).toMatchObject({ income: 1000, spent: 500, left: 500, billsToPay: 50 })
+    data.money.investments.push({ id: 'v', month: '2026-12', name: 'SIP', amount: 100 }, { id: 'w', month: '2026-11', name: 'SIP', amount: 100 })
+    expect(monthMoney(data, '2026-12')).toMatchObject({ invested: 100, left: 400 })
+  })
+})
+
+describe('older saved data', () => {
+  it('gets the new fields without losing anything', () => {
+    const old = createEmptyData({ name: 'Old', today: TODAY })
+    delete old.money.investments
+    delete old.money.investTarget
+    old.money.expenses.push({ id: 'e', date: TODAY, category: 'Food', amount: 5 })
+    const data = upgradeData(old)
+    expect(data.money.investments).toEqual([])
+    expect(data.money.expenses).toHaveLength(1)
+    expect(data.profile.name).toBe('Old')
   })
 })
 
