@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyData, upgradeData } from './defaults'
 import { addDays, monthGrid, weekday } from './dates'
-import { dayProgress, goalPercent, monthMoney, occursOn, postLength, streak, wokeOnTime, underScreenLimit, screenStreak, hoursMinutes } from './stats'
+import { dayProgress, goalPercent, monthMoney, occursOn, postLength, streak, wakeStreak, screenStreak, hoursMinutes } from './stats'
 
 const TODAY = '2026-12-20'
 
@@ -69,13 +69,13 @@ describe('money', () => {
 })
 
 describe('screen time', () => {
-  it('counts days at or under the limit', () => {
+  it('counts days in a row with a time noted', () => {
     const data = createEmptyData({ name: 'S', today: TODAY })
-    data.days[TODAY] = { screen: 200, screenTarget: 180 }
-    data.days[addDays(TODAY, -1)] = { screen: 180, screenTarget: 180 }
-    data.days[addDays(TODAY, -2)] = { screen: 90, screenTarget: 180 }
-    expect(underScreenLimit(data.days[TODAY])).toBe(false)
+    data.days[TODAY] = { screen: 0, wake: '07:00' }
+    data.days[addDays(TODAY, -1)] = { screen: 180 }
+    data.days[addDays(TODAY, -3)] = { screen: 90, wake: '06:00' }
     expect(screenStreak(data, TODAY)).toBe(2)
+    expect(wakeStreak(data, TODAY)).toBe(1)
     expect(hoursMinutes(185)).toBe('3h 05m')
   })
 })
@@ -102,9 +102,5 @@ describe('small helpers', () => {
   it('uses steps first, then the number target', () => {
     expect(goalPercent({ steps: [{ done: true }, { done: false }], measure: { current: 9, target: 10 } })).toBe(50)
     expect(goalPercent({ steps: [], measure: { current: 9, target: 10 } })).toBe(90)
-  })
-  it('gives 15 minutes of grace for waking up', () => {
-    expect(wokeOnTime({ wake: '06:45', wakeTarget: '06:30' })).toBe(true)
-    expect(wokeOnTime({ wake: '06:46', wakeTarget: '06:30' })).toBe(false)
   })
 })

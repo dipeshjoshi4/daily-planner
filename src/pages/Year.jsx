@@ -29,7 +29,7 @@ export default function Year() {
     { label: 'Study this week', value: weekMinutes / 60, format: (n) => `${n.toFixed(1)}h`, note: `of ${weekHours}h`, percent: percent(weekMinutes / 60, weekHours), to: '/studies' },
     { label: money.savings.label, value: money.savings.current, format: rupees, note: money.savings.target ? `of ${rupees(money.savings.target)}` : 'Set a target', percent: percent(money.savings.current, money.savings.target), to: '/money' },
     { label: 'Day streak', value: dayStreak(data, today), note: 'days with something done', to: '/today' },
-    { label: 'Wake-up streak', value: wakeStreak(data, today), note: `up by ${time12(data.wake.target)}`, to: '/habits' },
+    { label: 'Wake-up streak', value: wakeStreak(data, today), note: 'days in a row noted', to: '/habits' },
   ]
 
   return (

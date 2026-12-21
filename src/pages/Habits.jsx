@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { motion } from 'motion/react'
 import { CircleCheck, Flame, Smartphone, Sunrise } from 'lucide-react'
-import { removeItem, update, updateDay, useData } from '../lib/store'
+import { removeItem, update, updateDay, updateWithUndo, useData } from '../lib/store'
 import { newId } from '../lib/defaults'
-import { format, lastDays, nowTime, shortDate, time12 } from '../lib/dates'
-import { habitPercent, habitStreak, hoursMinutes, screenStreak, underScreenLimit, wakeStreak, wokeOnTime } from '../lib/stats'
+import { lastDays, nowTime, shortDate, time12 } from '../lib/dates'
+import { habitPercent, habitStreak, hoursMinutes, screenStreak, wakeStreak } from '../lib/stats'
 import { useToday } from '../lib/hooks'
 import { useT } from '../lib/i18n'
 import { AreaSelect, AreaTag, Card, DeleteButton, Empty, PageHead, QuickAdd } from '../components/ui'
@@ -26,12 +26,12 @@ export default function Habits() {
     <>
       <PageHead title={t('Habits')} sub={data.habits.length ? `Small things, done often. ${habitPercent(data, days)}% done in the last 2 weeks.` : 'Small things, done often.'} />
       <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <WakeUp today={today} />
-        <ScreenTime today={today} />
+        {!data.wake.hidden && <WakeUp today={today} />}
+        {!data.screen.hidden && <ScreenTime today={today} />}
         {data.habits.map((habit, i) => (
           <HabitCard key={habit.id} habit={habit} today={today} days={days} onToggle={toggle} delay={Math.min(i, 5) * 0.05} />
         ))}
-        <NewHabit today={today} empty={data.habits.length === 0} />
+        <NewHabit today={today} empty={data.habits.length === 0} hidden={[data.wake.hidden && ['Wake-up', 'wake'], data.screen.hidden && ['Screen time', 'screen']].filter(Boolean)} />
       </div>
     </>
   )
@@ -84,7 +84,7 @@ function HabitCard({ habit, today, days, onToggle, delay }) {
   )
 }
 
-function NewHabit({ today, empty }) {
+function NewHabit({ today, empty, hidden }) {
   const [area, setArea] = useState('Health')
   return (
     <Card title="New habit">
@@ -92,6 +92,15 @@ function NewHabit({ today, empty }) {
       <QuickAdd placeholder="New habit" onAdd={(name) => update((d) => void d.habits.push({ id: newId(), name, area, createdAt: today }))}>
         <AreaSelect value={area} onChange={setArea} className="field w-32" />
       </QuickAdd>
+      {hidden.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {hidden.map(([name, field]) => (
+            <button key={field} className="btn btn-soft" onClick={() => update((d) => void (d[field].hidden = false))}>
+              Add {name} back
+            </button>
+          ))}
+        </div>
+      )}
     </Card>
   )
 }
@@ -112,59 +121,42 @@ function Duration({ minutes, onChange, label, size = 'w-14' }) {
   )
 }
 
+/** The delete button in the corner of the Wake-up and Screen time boxes. */
+function HideBox({ name, field }) {
+  return <DeleteButton small label={`${name} box`} onClick={() => updateWithUndo(`${name} box removed`, (d) => void (d[field].hidden = true))} />
+}
+
 function ScreenTime({ today }) {
   const data = useData((d) => d)
-  const target = data.screen.target
-  const day = data.days[today]
-  const has = typeof day?.screen === 'number'
-  // A day keeps the limit it had, so changing the limit later does not rewrite history.
-  const setScreen = (key, minutes) =>
-    updateDay(key, (d) => {
-      d.screen = minutes
-      d.screenTarget ??= target
-    })
-
+  const minutes = data.days[today]?.screen
+  const has = typeof minutes === 'number'
   return (
-    <Card title="Screen time" aside={`${screenStreak(data, today)} day streak`}>
-      <div className="grid justify-items-center gap-3 py-3 text-center">
-        <motion.div key={has ? 'noted' : 'none'} initial={{ y: 22, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 120, damping: 14 }}>
-          <Smartphone size={44} strokeWidth={1.3} className="text-accent" />
-        </motion.div>
-        {has ? (
-          <>
-            <p className="title num text-5xl">{hoursMinutes(day.screen)}</p>
-            <p className="text-muted">{underScreenLimit(day) ? 'Under your limit. Well done.' : `${hoursMinutes(day.screen - day.screenTarget)} over your limit.`}</p>
-          </>
-        ) : (
-          <p className="title t-lg">Limit: {hoursMinutes(target)}</p>
-        )}
-        <div className="label grid-flow-col items-center gap-2">
-          Today
-          <Duration minutes={day?.screen ?? null} label="Screen time today" onChange={(m) => setScreen(today, m)} />
-        </div>
-        <p className="text-sm text-muted">Find it in your phone's Digital Wellbeing or Screen Time.</p>
+    <Card
+      title="Screen time"
+      aside={
+        <span className="inline-flex items-center gap-2">
+          {screenStreak(data, today)} day streak <HideBox name="Screen time" field="screen" />
+        </span>
+      }
+    >
+      <div className="flex items-center gap-4">
+        <Smartphone size={32} strokeWidth={1.3} className="flex-none text-accent" />
+        <motion.p key={has ? minutes : 'none'} initial={{ y: 8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className={has ? 'title num t-lg' : 'text-muted'}>
+          {has ? hoursMinutes(minutes) : 'Not noted today'}
+        </motion.p>
       </div>
-      <div className="label mt-2 grid-cols-[1fr_auto] items-center border-t border-line pt-4">
-        Daily limit
-        <Duration minutes={target} label="Daily limit" onChange={(m) => m && update((d) => void (d.screen.target = m))} />
+      <div className="label mt-3 grid-cols-[1fr_auto] items-center border-t border-line pt-3">
+        Today
+        <Duration
+          minutes={has ? minutes : null}
+          label="Screen time today"
+          onChange={(m) =>
+            updateDay(today, (d) => {
+              d.screen = m
+            })
+          }
+        />
       </div>
-      <h3 className="mt-5 mb-1 text-sm text-muted">Last 7 days. Type a time to add or change it.</h3>
-      <ul className="grid gap-1.5">
-        {lastDays(today, 7)
-          .reverse()
-          .map((key) => {
-            const past = data.days[key]
-            const noted = typeof past?.screen === 'number'
-            return (
-              <li key={key} className="flex items-center gap-2 text-sm">
-                <span className="w-20 flex-none text-muted">{format(key, { weekday: 'short', day: 'numeric', month: 'short' })}</span>
-                <i className={`size-2.5 flex-none rounded-full ${underScreenLimit(past) ? 'bg-pill' : 'bg-line'}`} />
-                <Duration size="w-11" minutes={past?.screen ?? null} label={`Screen time on ${format(key, { weekday: 'long', day: 'numeric', month: 'long' })}`} onChange={(m) => setScreen(key, m)} />
-                <span className="whitespace-nowrap text-muted">{noted && (underScreenLimit(past) ? 'under' : 'over')}</span>
-              </li>
-            )
-          })}
-      </ul>
     </Card>
   )
 }
@@ -172,80 +164,36 @@ function ScreenTime({ today }) {
 function WakeUp({ today }) {
   const t = useT()
   const data = useData((d) => d)
-  const target = data.wake.target
-  const day = data.days[today]
-  // A day keeps the target it had, so changing the target later does not rewrite history.
-  const setWake = (key, wake) =>
-    updateDay(key, (d) => {
-      d.wake = wake || null
-      d.wakeTarget ??= target
+  const wake = data.days[today]?.wake
+  const setWake = (value) =>
+    updateDay(today, (d) => {
+      d.wake = value || null
     })
 
   return (
-    <Card title={t('Wake-up')} aside={`${wakeStreak(data, today)} day streak`}>
-      <div className="grid justify-items-center gap-3 py-3 text-center">
-        <motion.div key={day?.wake ?? 'none'} initial={{ y: 22, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 120, damping: 14 }}>
-          <Sunrise size={44} strokeWidth={1.3} className="text-accent" />
-        </motion.div>
-        {day?.wake ? (
-          <>
-            <p className="title num text-5xl">{time12(day.wake)}</p>
-            <p className="text-muted">{wokeOnTime(day) ? 'On time. Well done.' : `Later than ${time12(day.wakeTarget)}. Tomorrow is a new try.`}</p>
-            <label className="label grid-flow-col items-center gap-2">
-              I woke up at
-              <input className="field w-36" type="time" value={day.wake} onChange={(e) => setWake(today, e.target.value)} />
-            </label>
-          </>
-        ) : (
-          <>
-            <p className="title t-lg">Target: {time12(target)}</p>
-            <button className="btn btn-main min-h-14 px-10 text-lg" onClick={() => setWake(today, nowTime())}>
-              {t("I'm up")}
-            </button>
-            <form
-              className="flex flex-wrap items-center justify-center gap-2"
-              onSubmit={(event) => {
-                event.preventDefault()
-                const { woke } = Object.fromEntries(new FormData(event.currentTarget))
-                if (woke) setWake(today, woke)
-              }}
-            >
-              <label className="label grid-flow-col items-center gap-2">
-                or I woke up at
-                <input className="field w-36" type="time" name="woke" required />
-              </label>
-              <button className="btn btn-soft">Save</button>
-            </form>
-            <p className="text-sm text-muted">Up to 15 minutes late still counts.</p>
-          </>
+    <Card
+      title={t('Wake-up')}
+      aside={
+        <span className="inline-flex items-center gap-2">
+          {wakeStreak(data, today)} day streak <HideBox name="Wake-up" field="wake" />
+        </span>
+      }
+    >
+      <div className="flex items-center gap-4">
+        <Sunrise size={32} strokeWidth={1.3} className="flex-none text-accent" />
+        <motion.p key={wake ?? 'none'} initial={{ y: 8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className={`min-w-0 flex-1 ${wake ? 'title num t-lg' : 'text-muted'}`}>
+          {wake ? time12(wake) : 'Not noted today'}
+        </motion.p>
+        {!wake && (
+          <button className="btn btn-main" onClick={() => setWake(nowTime())}>
+            {t("I'm up")}
+          </button>
         )}
       </div>
-      <label className="label mt-2 grid-cols-[1fr_auto] items-center border-t border-line pt-4">
-        Target time
-        <input className="field w-36" type="time" required value={target} onChange={(e) => e.target.value && update((d) => void (d.wake.target = e.target.value))} />
+      <label className="label mt-3 grid-cols-[1fr_auto] items-center border-t border-line pt-3">
+        I woke up at
+        <input className="field w-36" type="time" value={wake ?? ''} onChange={(e) => setWake(e.target.value)} />
       </label>
-      <h3 className="mt-5 mb-1 text-sm text-muted">Last 7 days. Type a time to add or change it.</h3>
-      <ul className="grid gap-1.5">
-        {lastDays(today, 7)
-          .reverse()
-          .map((key) => {
-            const past = data.days[key]
-            return (
-              <li key={key} className="flex items-center gap-3 text-sm">
-                <span className="w-24 text-muted">{format(key, { weekday: 'short', day: 'numeric', month: 'short' })}</span>
-                <i className={`size-2.5 flex-none rounded-full ${wokeOnTime(past) ? 'bg-pill' : 'bg-line'}`} />
-                <input
-                  className="field num min-h-9 w-32 py-1"
-                  type="time"
-                  aria-label={`Wake-up time on ${format(key, { weekday: 'long', day: 'numeric', month: 'long' })}`}
-                  value={past?.wake ?? ''}
-                  onChange={(e) => setWake(key, e.target.value)}
-                />
-                <span className="whitespace-nowrap text-muted">{past?.wake && (wokeOnTime(past) ? 'on time' : 'late')}</span>
-              </li>
-            )
-          })}
-      </ul>
     </Card>
   )
 }

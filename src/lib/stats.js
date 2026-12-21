@@ -1,8 +1,8 @@
 // Pure functions that turn the saved data into numbers for the screen.
 // No React in here, which makes them easy to test (see stats.test.js).
 
-import { SECTIONS, WAKE_GRACE_MINUTES } from './constants'
-import { addDays, daysInMonth, monthOf, toMinutes, weekday } from './dates'
+import { SECTIONS } from './constants'
+import { addDays, daysInMonth, monthOf, weekday } from './dates'
 
 const EMPTY_DAY = { water: 0, energy: null, mood: null, top3: [], oneThing: null, trackers: {}, habits: {}, care: {}, notes: '', wake: null, screen: null }
 
@@ -106,13 +106,10 @@ export function streak(today, isDone) {
 export const dayStreak = (data, today) => streak(today, (key) => key >= data.createdAt && dayProgress(data, key).done > 0)
 export const habitStreak = (data, habitId, today) => streak(today, (key) => Boolean(data.days[key]?.habits?.[habitId]))
 
-export const wokeOnTime = (day) =>
-  Boolean(day?.wake) && toMinutes(day.wake) <= toMinutes(day.wakeTarget) + WAKE_GRACE_MINUTES
-export const wakeStreak = (data, today) => streak(today, (key) => wokeOnTime(data.days[key]))
-
-/** Screen time is in minutes. A day counts when it stayed at or under that day's limit. */
-export const underScreenLimit = (day) => typeof day?.screen === 'number' && day.screen <= (day.screenTarget ?? Infinity)
-export const screenStreak = (data, today) => streak(today, (key) => underScreenLimit(data.days[key]))
+/** Wake-up and screen time have no target: a streak is days in a row with a time noted. */
+export const wakeStreak = (data, today) => streak(today, (key) => Boolean(data.days[key]?.wake))
+/** Screen time is in minutes. */
+export const screenStreak = (data, today) => streak(today, (key) => typeof data.days[key]?.screen === 'number')
 export const hoursMinutes = (minutes) => `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, '0')}m`
 
 /* ---------- Habits ---------- */

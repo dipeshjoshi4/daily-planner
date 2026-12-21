@@ -58,4 +58,3 @@ export const PROJECT_STAGES = ['Idea', 'Building', 'Shipped']
 export const JOB_STAGES = ['Saved', 'Applied', 'Interview', 'Offer', 'Closed']
 
 export const POST_LIMIT = 280
-export const WAKE_GRACE_MINUTES = 15

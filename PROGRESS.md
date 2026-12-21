@@ -70,10 +70,10 @@
 | Page | Feature | Status |
 | --- | --- | --- |
 | Habits | Add, rename, tick past days, streaks | ✅ |
-| Habits | Wake-up: target time, "I'm up", history, streak | ✅ |
-| Habits | Type the time you woke up, for today and the last 7 days | ✅ |
+| Habits | Wake-up: small box, "I'm up" or type today's time, streak, no target | ✅ |
 | Habits | Every habit gets its own box, with a Done today button and 2 weeks of squares | ✅ |
-| Habits | Screen time: daily limit, today, last 7 days, streak under the limit | ✅ |
+| Habits | Screen time: small box, today's hours and minutes, streak, no limit | ✅ |
+| Habits | Wake-up and Screen time boxes can be removed and added back | ✅ |
 | Goals | Folder tab, ring, steps with when, why, second bar | ✅ |
 | Calendar | Month grid, add, edit, repeating plans | ✅ |
 | Groceries | Several lists, amounts, week of meals, copy last week | ✅ |

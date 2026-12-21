@@ -105,9 +105,7 @@ export function createDemoData() {
       habits: Object.fromEntries(data.habits.map((habit) => [habit.id, hit()])),
       care: Object.fromEntries(data.care.types.flatMap((type) => type.steps.map((step) => [step.id, hit()]))),
       wake: onTime ? `06:${Math.round(15 + random() * 29)}` : '07:40',
-      wakeTarget: '06:30',
       screen: isToday ? null : Math.round(110 + random() * 130),
-      screenTarget: 180,
       notes: isToday ? 'Slow start, good afternoon. The login page finally works.' : '',
     }
     for (const event of repeating) {
@@ -215,7 +213,6 @@ export function createDemoData() {
     withId({ name, amount, day, paid: { [lastMonth]: true, ...(i < 2 && { [month]: true }) } }),
   )
   data.money.savings = { label: 'Emergency fund', current: 42000, target: 100000 }
-  data.screen = { target: 180 }
   data.money.investTarget = 5000
   data.money.investments = [lastMonth, month].flatMap((m) => [
     withId({ month: m, name: 'Index fund SIP', amount: 3000 }),
