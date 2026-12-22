@@ -3,7 +3,7 @@ import { motion } from 'motion/react'
 import { CircleCheck, Flame, Smartphone, Sunrise } from 'lucide-react'
 import { removeItem, update, updateDay, updateWithUndo, useData } from '../lib/store'
 import { newId } from '../lib/defaults'
-import { lastDays, nowTime, shortDate, time12 } from '../lib/dates'
+import { addDays, lastDays, nowTime, shortDate, time12 } from '../lib/dates'
 import { habitPercent, habitStreak, hoursMinutes, screenStreak, wakeStreak } from '../lib/stats'
 import { useToday } from '../lib/hooks'
 import { useT } from '../lib/i18n'
@@ -106,20 +106,45 @@ function NewHabit({ today, empty, hidden }) {
 }
 
 /** Hours and minutes boxes for one amount of minutes. Both empty means not noted. */
+const NUMBER_FIELD = 'field num min-h-9 px-1.5 py-1 text-center'
+const digits = (text) => text.replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 2)
+
+/** Hours and minutes boxes for one amount of minutes. Both empty means not noted. */
 function Duration({ minutes, onChange, label, size = 'w-14' }) {
   const has = typeof minutes === 'number'
-  const hours = has ? Math.floor(minutes / 60) : ''
-  const mins = has ? minutes % 60 : ''
+  const hours = has ? String(Math.floor(minutes / 60)) : ''
+  const mins = has ? String(minutes % 60) : ''
   const set = (h, m) => onChange(h === '' && m === '' ? null : Math.min(24, Number(h) || 0) * 60 + Math.min(59, Number(m) || 0))
+  // Text boxes with a number keyboard: they never show a leading zero like "058".
   return (
     <span className="inline-flex items-center gap-1">
-      <input className={`field num min-h-9 px-1.5 py-1 text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${size}`} type="number" min="0" max="24" inputMode="numeric" aria-label={`${label}, hours`} value={hours} onChange={(e) => set(e.target.value, mins)} />
+      <input className={`${NUMBER_FIELD} ${size}`} inputMode="numeric" aria-label={`${label}, hours`} value={hours} onChange={(e) => set(digits(e.target.value), mins)} />
       <span className="text-muted">h</span>
-      <input className={`field num min-h-9 px-1.5 py-1 text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${size}`} type="number" min="0" max="59" inputMode="numeric" aria-label={`${label}, minutes`} value={mins} onChange={(e) => set(hours, e.target.value)} />
+      <input className={`${NUMBER_FIELD} ${size}`} inputMode="numeric" aria-label={`${label}, minutes`} value={mins} onChange={(e) => set(hours, digits(e.target.value))} />
       <span className="text-muted">m</span>
     </span>
   )
 }
+
+/** Today, Yesterday, or any earlier date. Future days cannot be picked. */
+function DayChooser({ day, today, onChange, label }) {
+  const yesterday = addDays(today, -1)
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {[
+        [today, 'Today'],
+        [yesterday, 'Yesterday'],
+      ].map(([key, name]) => (
+        <button key={name} type="button" className="chip min-h-9 px-3 text-sm" aria-pressed={day === key} onClick={() => onChange(key)}>
+          {name}
+        </button>
+      ))}
+      <input className="field min-h-9 w-40 py-1" type="date" max={today} aria-label={`${label} date`} value={day} onChange={(e) => e.target.value && e.target.value <= today && onChange(e.target.value)} />
+    </div>
+  )
+}
+
+const dayWords = (day, today) => (day === today ? 'today' : day === addDays(today, -1) ? 'yesterday' : `on ${shortDate(day)}`)
 
 /** The delete button in the corner of the Wake-up and Screen time boxes. */
 function HideBox({ name, field }) {
@@ -128,7 +153,8 @@ function HideBox({ name, field }) {
 
 function ScreenTime({ today }) {
   const data = useData((d) => d)
-  const minutes = data.days[today]?.screen
+  const [day, setDay] = useState(today)
+  const minutes = data.days[day]?.screen
   const has = typeof minutes === 'number'
   return (
     <Card
@@ -141,21 +167,25 @@ function ScreenTime({ today }) {
     >
       <div className="flex items-center gap-4">
         <Smartphone size={32} strokeWidth={1.3} className="flex-none text-accent" />
-        <motion.p key={has ? minutes : 'none'} initial={{ y: 8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className={has ? 'title num t-lg' : 'text-muted'}>
-          {has ? hoursMinutes(minutes) : 'Not noted today'}
+        <motion.p key={`${day}${minutes}`} initial={{ y: 8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className={has ? 'title num t-lg' : 'text-muted'}>
+          {has ? hoursMinutes(minutes) : `Not noted ${dayWords(day, today)}`}
         </motion.p>
+        {has && day !== today && <span className="ml-auto text-sm text-muted">{shortDate(day)}</span>}
       </div>
-      <div className="label mt-3 grid-cols-[1fr_auto] items-center border-t border-line pt-3">
-        Today
-        <Duration
-          minutes={has ? minutes : null}
-          label="Screen time today"
-          onChange={(m) =>
-            updateDay(today, (d) => {
-              d.screen = m
-            })
-          }
-        />
+      <div className="mt-3 grid gap-3 border-t border-line pt-3">
+        <DayChooser day={day} today={today} onChange={setDay} label="Screen time" />
+        <div className="label grid-cols-[1fr_auto] items-center">
+          Screen time {dayWords(day, today)}
+          <Duration
+            minutes={has ? minutes : null}
+            label={`Screen time ${dayWords(day, today)}`}
+            onChange={(m) =>
+              updateDay(day, (d) => {
+                d.screen = m
+              })
+            }
+          />
+        </div>
       </div>
     </Card>
   )
@@ -164,9 +194,10 @@ function ScreenTime({ today }) {
 function WakeUp({ today }) {
   const t = useT()
   const data = useData((d) => d)
-  const wake = data.days[today]?.wake
+  const [day, setDay] = useState(today)
+  const wake = data.days[day]?.wake
   const setWake = (value) =>
-    updateDay(today, (d) => {
+    updateDay(day, (d) => {
       d.wake = value || null
     })
 
@@ -181,19 +212,23 @@ function WakeUp({ today }) {
     >
       <div className="flex items-center gap-4">
         <Sunrise size={32} strokeWidth={1.3} className="flex-none text-accent" />
-        <motion.p key={wake ?? 'none'} initial={{ y: 8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className={`min-w-0 flex-1 ${wake ? 'title num t-lg' : 'text-muted'}`}>
-          {wake ? time12(wake) : 'Not noted today'}
+        <motion.p key={`${day}${wake}`} initial={{ y: 8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className={`min-w-0 flex-1 ${wake ? 'title num t-lg' : 'text-muted'}`}>
+          {wake ? time12(wake) : `Not noted ${dayWords(day, today)}`}
         </motion.p>
-        {!wake && (
+        {wake && day !== today && <span className="text-sm text-muted">{shortDate(day)}</span>}
+        {!wake && day === today && (
           <button className="btn btn-main" onClick={() => setWake(nowTime())}>
             {t("I'm up")}
           </button>
         )}
       </div>
-      <label className="label mt-3 grid-cols-[1fr_auto] items-center border-t border-line pt-3">
-        I woke up at
-        <input className="field w-36" type="time" value={wake ?? ''} onChange={(e) => setWake(e.target.value)} />
-      </label>
+      <div className="mt-3 grid gap-3 border-t border-line pt-3">
+        <DayChooser day={day} today={today} onChange={setDay} label="Wake-up" />
+        <label className="label grid-cols-[1fr_auto] items-center">
+          I woke up {dayWords(day, today)} at
+          <input className="field w-36" type="time" value={wake ?? ''} onChange={(e) => setWake(e.target.value)} />
+        </label>
+      </div>
     </Card>
   )
 }

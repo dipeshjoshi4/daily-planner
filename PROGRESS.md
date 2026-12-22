@@ -74,6 +74,7 @@
 | Habits | Every habit gets its own box, with a Done today button and 2 weeks of squares | ✅ |
 | Habits | Screen time: small box, today's hours and minutes, streak, no limit | ✅ |
 | Habits | Wake-up and Screen time boxes can be removed and added back | ✅ |
+| Habits | Wake-up and Screen time: pick Today, Yesterday or any past date to add or fix it | ✅ |
 | Goals | Folder tab, ring, steps with when, why, second bar | ✅ |
 | Calendar | Month grid, add, edit, repeating plans | ✅ |
 | Groceries | Several lists, amounts, week of meals, copy last week | ✅ |
