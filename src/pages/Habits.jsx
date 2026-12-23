@@ -3,11 +3,11 @@ import { motion } from 'motion/react'
 import { CircleCheck, Flame, Smartphone, Sunrise } from 'lucide-react'
 import { removeItem, update, updateDay, updateWithUndo, useData } from '../lib/store'
 import { newId } from '../lib/defaults'
-import { addDays, lastDays, nowTime, shortDate, time12 } from '../lib/dates'
+import { dayWords, lastDays, nowTime, shortDate, time12 } from '../lib/dates'
 import { habitPercent, habitStreak, hoursMinutes, screenStreak, wakeStreak } from '../lib/stats'
 import { useToday } from '../lib/hooks'
 import { useT } from '../lib/i18n'
-import { AreaSelect, AreaTag, Card, DeleteButton, Empty, PageHead, QuickAdd } from '../components/ui'
+import { AreaSelect, AreaTag, Card, DayChooser, DeleteButton, Empty, PageHead, QuickAdd } from '../components/ui'
 import { HabitGrid } from '../components/charts'
 
 export default function Habits() {
@@ -125,26 +125,6 @@ function Duration({ minutes, onChange, label, size = 'w-14' }) {
     </span>
   )
 }
-
-/** Today, Yesterday, or any earlier date. Future days cannot be picked. */
-function DayChooser({ day, today, onChange, label }) {
-  const yesterday = addDays(today, -1)
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      {[
-        [today, 'Today'],
-        [yesterday, 'Yesterday'],
-      ].map(([key, name]) => (
-        <button key={name} type="button" className="chip min-h-9 px-3 text-sm" aria-pressed={day === key} onClick={() => onChange(key)}>
-          {name}
-        </button>
-      ))}
-      <input className="field min-h-9 w-40 py-1" type="date" max={today} aria-label={`${label} date`} value={day} onChange={(e) => e.target.value && e.target.value <= today && onChange(e.target.value)} />
-    </div>
-  )
-}
-
-const dayWords = (day, today) => (day === today ? 'today' : day === addDays(today, -1) ? 'yesterday' : `on ${shortDate(day)}`)
 
 /** The delete button in the corner of the Wake-up and Screen time boxes. */
 function HideBox({ name, field }) {

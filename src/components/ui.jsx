@@ -1,5 +1,6 @@
 // Small building blocks used on every page.
 
+import { addDays } from '../lib/dates'
 import { useEffect, useId, useRef, useState } from 'react'
 import { animate, motion, useReducedMotion } from 'motion/react'
 import { Check, Plus, Trash2, X } from 'lucide-react'
@@ -272,6 +273,24 @@ export function FormActions({ onCancel, onDelete, save = 'Save' }) {
         Cancel
       </button>
       <button className="btn btn-main">{save}</button>
+    </div>
+  )
+}
+
+/** Today, Yesterday, or any earlier date. Future days cannot be picked. */
+export function DayChooser({ day, today, onChange, label }) {
+  const yesterday = addDays(today, -1)
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {[
+        [today, 'Today'],
+        [yesterday, 'Yesterday'],
+      ].map(([key, name]) => (
+        <button key={name} type="button" className="chip min-h-9 px-3 text-sm" aria-pressed={day === key} onClick={() => onChange(key)}>
+          {name}
+        </button>
+      ))}
+      <input className="field min-h-9 w-40 py-1" type="date" max={today} aria-label={`${label} date`} value={day} onChange={(e) => e.target.value && e.target.value <= today && onChange(e.target.value)} />
     </div>
   )
 }

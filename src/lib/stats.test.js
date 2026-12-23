@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyData, upgradeData } from './defaults'
 import { addDays, monthGrid, weekday } from './dates'
-import { dayProgress, goalPercent, monthMoney, occursOn, postLength, streak, wakeStreak, screenStreak, hoursMinutes, reportRange, buildReport } from './stats'
+import { dayMoney, dayProgress, goalPercent, monthMoney, occursOn, postLength, streak, wakeStreak, screenStreak, hoursMinutes, reportRange, buildReport } from './stats'
 
 const TODAY = '2026-12-20'
 
@@ -99,6 +99,18 @@ describe('report', () => {
     expect(report.wake).toMatchObject({ noted: 2, average: 390, earliest: 360, latest: 420 })
     expect(report.screen).toMatchObject({ noted: 2, total: 180, average: 90 })
     expect(report.focus).toMatchObject({ total: 50, activeDays: 1 })
+  })
+})
+
+describe('money on one day', () => {
+  it('adds expenses, bills and investments of that day only', () => {
+    const data = createEmptyData({ name: 'M', today: '2026-12-01' })
+    data.money.expenses.push({ id: 'a', date: '2026-12-21', category: 'Food', amount: 100 }, { id: 'b', date: '2026-12-22', category: 'Food', amount: 7 })
+    data.money.bills.push({ id: 'c', name: 'Net', amount: 500, day: 5, paid: { '2026-12': '2026-12-21' } }, { id: 'd', name: 'Rent', amount: 900, day: 1, paid: { '2026-12': true, '2026-11': true } })
+    data.money.investments.push({ id: 'e', month: '2026-12', date: '2026-12-21', name: 'SIP', amount: 1000 }, { id: 'f', month: '2026-12', name: 'Gold', amount: 50 })
+    expect(dayMoney(data, '2026-12-21')).toMatchObject({ spent: 100, bills: 500, invested: 1000, total: 1600, undated: 950 })
+    expect(dayMoney(data, '2026-12-22')).toMatchObject({ total: 7 })
+    expect(monthMoney(data, '2026-12')).toMatchObject({ spent: 1507, invested: 1050 })
   })
 })
 

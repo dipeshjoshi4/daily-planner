@@ -84,6 +84,8 @@
 | Notebook | Pencil, marker and eraser on lined paper | ✅ |
 | Money | Month and week, income, expenses, bills, savings | ✅ |
 | Money | Amount invested each month, with a monthly target | ✅ |
+| Money | Spending by day: Today, Yesterday or any past date, with expenses, bills and investments | ✅ |
+| Money | Bills and investments keep the date they were paid, and it can be changed | ✅ |
 | Money | Category bar, where it went, spending by week | ✅ |
 | Studies | Focus timer, subjects and topics, hours, streak | ✅ |
 | Projects | Idea, building, shipped, with steps and links | ✅ |

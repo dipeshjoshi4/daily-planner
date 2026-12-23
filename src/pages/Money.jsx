@@ -4,10 +4,10 @@ import { removeItem, showToast, update, updateWithUndo, useData } from '../lib/s
 import { newId } from '../lib/defaults'
 import { useToday } from '../lib/hooks'
 import { useT } from '../lib/i18n'
-import { addDays, addMonths, daysInMonth, format, monthName, monthOf, shortDate, weekDays, WEEKDAYS } from '../lib/dates'
-import { monthMoney, percent, rupees } from '../lib/stats'
+import { addDays, addMonths, daysInMonth, dayWords, format, monthName, monthOf, shortDate, weekDays, WEEKDAYS } from '../lib/dates'
+import { dayMoney, monthMoney, percent, rupees } from '../lib/stats'
 import { INVEST_FILL, outColor, SPEND_CATEGORIES, spendColor } from '../lib/constants'
-import { Bar, Card, CountUp, DeleteButton, Empty, PageHead, Tabs, Tick } from '../components/ui'
+import { Bar, Card, CountUp, DayChooser, DeleteButton, Empty, PageHead, Tabs, Tick } from '../components/ui'
 import { SimpleBars, StackedBar } from '../components/charts'
 
 // Bills have their own card, so they are not offered in the expense form.
@@ -17,12 +17,29 @@ const readForm = (event) => {
   return Object.fromEntries(new FormData(event.currentTarget))
 }
 
+/** The dates an investment of this month can have. The current month stops at today. */
+const datesOf = (month, today) => {
+  const last = `${month}-${daysInMonth(month)}`
+  return { min: `${month}-01`, max: month === monthOf(today) ? today : last }
+}
+
+/** A small date box for one saved item. Dates outside min and max are ignored. */
+function ItemDate({ label, name, value, min, max, onChange }) {
+  return (
+    <label className="flex items-center gap-2 text-sm text-muted">
+      {label}
+      <input className="field min-h-9 w-36 py-1 text-sm" type="date" aria-label={`${label}: ${name}`} min={min} max={max} value={value} onChange={(e) => e.target.value >= min && e.target.value <= max && onChange(e.target.value)} />
+    </label>
+  )
+}
+
 export default function Money() {
   const t = useT()
   const { today } = useToday()
   const [view, setView] = useState('month')
   const [month, setMonth] = useState(monthOf(today))
   const [weekDay, setWeekDay] = useState(today)
+  const [day, setDay] = useState(today)
   const isMonth = view === 'month'
   const days = weekDays(weekDay)
   const move = (n) => (isMonth ? setMonth(addMonths(month, n)) : setWeekDay(addDays(weekDay, n * 7)))
@@ -46,12 +63,65 @@ export default function Money() {
           ]}
         />
       </PageHead>
-      {isMonth ? <MonthView month={month} today={today} /> : <WeekView days={days} today={today} />}
+      {isMonth ? (
+        <MonthView month={month} today={today} dayBox={<DaySpending day={day} setDay={setDay} today={today} />} />
+      ) : (
+        <WeekView days={days} today={today} dayBox={<DaySpending day={day} setDay={setDay} today={today} />} />
+      )}
     </>
   )
 }
 
-function MonthView({ month, today }) {
+/** Everything paid on one day. The day can be changed, and each part is shown on its own. */
+function DaySpending({ day, setDay, today }) {
+  const money = dayMoney(
+    useData((d) => d),
+    day,
+  )
+  return (
+    <Card title="Spending by day" aside={format(day, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}>
+      <DayChooser day={day} today={today} onChange={setDay} label="Spending" />
+      <p className="mt-4 text-muted">Total {dayWords(day, today)}</p>
+      <p className="title num text-4xl">
+        <CountUp value={money.total} format={rupees} />
+      </p>
+      <dl className="mt-3 grid grid-cols-3 gap-3 border-t border-line pt-3">
+        {[
+          ['My spending', money.spent],
+          ['Bills', money.bills],
+          ['Invested', money.invested],
+        ].map(([label, value]) => (
+          <div key={label} className="min-w-0">
+            <dt className="text-sm text-muted">{label}</dt>
+            <dd className="num truncate font-semibold">{rupees(value)}</dd>
+          </div>
+        ))}
+      </dl>
+      {money.items.length > 0 ? (
+        <ul className="mt-3 grid gap-1.5 border-t border-line pt-3">
+          {money.items.map((item) => (
+            <li key={item.id} className="flex items-center gap-3">
+              <i className="size-2.5 flex-none rounded-full" style={{ background: outColor(item.label) }} />
+              <span className="min-w-0 flex-1 truncate">
+                {item.name} {item.name !== item.label && <span className="text-sm text-muted">{item.label}</span>}
+              </span>
+              <span className="num">{rupees(item.amount)}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-3 text-sm text-muted">Nothing paid {dayWords(day, today)}.</p>
+      )}
+      {money.undated > 0 && (
+        <p className="mt-3 text-sm text-muted">
+          {rupees(money.undated)} of bills and investments in {monthName(monthOf(day))} have no date yet, so no day counts them. Set their dates in the bills and investments lists.
+        </p>
+      )}
+    </Card>
+  )
+}
+
+function MonthView({ month, today, dayBox }) {
   const money = monthMoney(
     useData((d) => d),
     month,
@@ -73,6 +143,7 @@ function MonthView({ month, today }) {
           </p>
           <StackedBar items={outgoing} color={outColor} format={rupees} />
         </Card>
+        {dayBox}
         <AddExpense today={today} />
         <Card title="Where it went">
           {outgoing.length ? (
@@ -95,7 +166,7 @@ function MonthView({ month, today }) {
       </div>
       <div className="grid min-w-0 gap-4">
         <Income month={month} />
-        <Investments month={month} invested={money.invested} />
+        <Investments month={month} invested={money.invested} today={today} />
         <Bills bills={money.bills} month={month} today={today} />
         <Savings />
         <Card title="Spending by week" aside="Without bills">
@@ -106,7 +177,7 @@ function MonthView({ month, today }) {
   )
 }
 
-function WeekView({ days, today }) {
+function WeekView({ days, today, dayBox }) {
   const expenses = useData((d) => d.money.expenses).filter((e) => e.date >= days[0] && e.date <= days[6])
   const sumOf = (list) => list.reduce((total, e) => total + e.amount, 0)
   const categories = EXPENSE_CATEGORIES.map((label) => ({ label, value: sumOf(expenses.filter((e) => e.category === label)) }))
@@ -123,6 +194,7 @@ function WeekView({ days, today }) {
           </p>
           <StackedBar items={categories} color={spendColor} format={rupees} />
         </Card>
+        {dayBox}
         <AddExpense today={today} />
       </div>
       <div className="grid min-w-0 gap-4">
@@ -197,7 +269,7 @@ function NameAmountForm({ name, button, onAdd, children }) {
         const form = readForm(event)
         const amount = Number(form.amount)
         if (!form.name.trim() || !(amount > 0)) return
-        onAdd({ name: form.name.trim(), amount, ...(form.day && { day: Number(form.day) }) })
+        onAdd({ name: form.name.trim(), amount, ...(form.day && { day: Number(form.day) }), ...(form.date && { date: form.date }) })
         event.currentTarget.reset()
       }}
     >
@@ -242,7 +314,9 @@ function Income({ month }) {
   )
 }
 
-function Investments({ month, invested }) {
+function Investments({ month, invested, today }) {
+  const { min, max } = datesOf(month, today)
+  const startDate = month === monthOf(today) ? today : min
   const { investments, investTarget } = useData((d) => d.money)
   const items = investments.filter((i) => i.month === month)
   const last = investments.filter((i) => i.month === addMonths(month, -1))
@@ -257,20 +331,25 @@ function Investments({ month, invested }) {
         </div>
       )}
       {items.length === 0 && last.length > 0 && (
-        <button className="btn btn-soft mt-3" onClick={() => updateWithUndo('Copied last month', (d) => void d.money.investments.push(...last.map((i) => ({ ...i, id: newId(), month }))))}>
+        <button className="btn btn-soft mt-3" onClick={() => updateWithUndo('Copied last month', (d) => void d.money.investments.push(...last.map((i) => ({ ...i, id: newId(), month, date: startDate }))))}>
           Copy last month
         </button>
       )}
       <ul className="mt-2">
         {items.map((i) => (
-          <li key={i.id} className="flex items-center gap-3">
-            <span className="min-w-0 flex-1 truncate">{i.name}</span>
-            <span className="num">{rupees(i.amount)}</span>
-            <DeleteButton small label={i.name} onClick={() => removeItem('Investment deleted', (d) => d.money.investments, i.id)} />
+          <li key={i.id} className="py-1">
+            <div className="flex items-center gap-3">
+              <span className="min-w-0 flex-1 truncate">{i.name}</span>
+              <span className="num">{rupees(i.amount)}</span>
+              <DeleteButton small label={i.name} onClick={() => removeItem('Investment deleted', (d) => d.money.investments, i.id)} />
+            </div>
+            <ItemDate label="Invested on" name={i.name} min={min} max={max} value={i.date ?? ''} onChange={(date) => update((d) => void (d.money.investments.find((x) => x.id === i.id).date = date))} />
           </li>
         ))}
       </ul>
-      <NameAmountForm name="SIP, stocks, gold…" button="Add" onAdd={(item) => update((d) => void d.money.investments.push({ id: newId(), month, ...item }))} />
+      <NameAmountForm key={month} name="SIP, stocks, gold…" button="Add" onAdd={(item) => update((d) => void d.money.investments.push({ id: newId(), month, ...item }))}>
+        <input className="field w-40" name="date" type="date" aria-label="Investment date" min={min} max={max} defaultValue={startDate} required />
+      </NameAmountForm>
       <label className="label mt-3 grid-cols-[1fr_auto] items-center">
         Monthly target
         <input className="field w-32" type="number" min="0" placeholder="₹" value={investTarget || ''} onChange={(e) => update((d) => void (d.money.investTarget = Math.max(0, Number(e.target.value))))} />
@@ -293,16 +372,17 @@ function Bills({ bills, month, today }) {
         {[...bills]
           .sort((a, b) => a.day - b.day)
           .map((bill) => (
-            <li key={bill.id} className="flex items-center gap-2">
+            <li key={bill.id} className="flex flex-wrap items-center gap-x-2">
               <Tick
                 strike={false}
-                checked={bill.paid?.[month]}
+                checked={Boolean(bill.paid?.[month])}
                 label={`${bill.name} paid`}
                 onChange={() =>
                   update((d) => {
                     const b = d.money.bills.find((x) => x.id === bill.id)
                     b.paid ??= {}
-                    b.paid[month] = !b.paid[month]
+                    // The date it was paid. Bills ticked before dates existed hold `true`.
+                    b.paid[month] = b.paid[month] ? false : today
                   })
                 }
               >
@@ -311,6 +391,18 @@ function Bills({ bills, month, today }) {
               </Tick>
               <span className="num">{rupees(bill.amount)}</span>
               <DeleteButton small label={bill.name} onClick={() => removeItem('Bill deleted from every month', (d) => d.money.bills, bill.id)} />
+              {bill.paid?.[month] && (
+                <div className="w-full pb-1 pl-9">
+                  <ItemDate
+                    label="Paid on"
+                    name={bill.name}
+                    min={`${addMonths(month, -1)}-01`}
+                    max={today}
+                    value={bill.paid[month] === true ? '' : bill.paid[month]}
+                    onChange={(date) => update((d) => void (d.money.bills.find((x) => x.id === bill.id).paid[month] = date))}
+                  />
+                </div>
+              )}
             </li>
           ))}
       </ul>

@@ -75,3 +75,6 @@ export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
 /** In November and December people plan the year ahead, so use the next one. */
 export const planningYear = (d = new Date()) => d.getFullYear() + (d.getMonth() >= 10 ? 1 : 0)
+
+/** "today", "yesterday" or "on 21 Dec", for use inside a sentence. */
+export const dayWords = (day, today) => (day === today ? 'today' : day === addDays(today, -1) ? 'yesterday' : `on ${shortDate(day)}`)

@@ -198,6 +198,29 @@ export function monthMoney(data, month) {
   }
 }
 
+/**
+ * Everything paid on one day: expenses, bills and investments.
+ * Bills and investments saved before they had a date cannot be placed on a day, so they are added up in `undated`.
+ */
+export function dayMoney(data, key) {
+  const { expenses, bills, investments } = data.money
+  const month = monthOf(key)
+  const spentItems = expenses.filter((e) => e.date === key)
+  const paidBills = bills.filter((b) => Object.values(b.paid ?? {}).includes(key))
+  const investedItems = investments.filter((i) => i.date === key)
+  const parts = { spent: sum(spentItems), bills: sum(paidBills), invested: sum(investedItems) }
+  return {
+    ...parts,
+    total: parts.spent + parts.bills + parts.invested,
+    items: [
+      ...spentItems.map((e) => ({ id: e.id, name: e.note || e.category, label: e.category, amount: e.amount })),
+      ...paidBills.map((b) => ({ id: b.id, name: b.name, label: 'Bills', amount: b.amount })),
+      ...investedItems.map((i) => ({ id: i.id, name: i.name, label: 'Invested', amount: i.amount })),
+    ],
+    undated: sum(bills.filter((b) => b.paid?.[month] === true)) + sum(investments.filter((i) => i.month === month && !i.date)),
+  }
+}
+
 /* ---------- Studies ---------- */
 
 export const minutesOn = (data, key) =>

@@ -204,19 +204,21 @@ export function createDemoData() {
     const [note, category, base] = SPENDS[Math.floor(random() * SPENDS.length)]
     data.money.expenses.push(withId({ date: key, note, category, amount: base + Math.round(random() * 12) * 10 }))
   }
+  // A date in this month, but never later than today.
+  const paidOn = (m, day) => [`${m}-${String(day).padStart(2, '0')}`, today].sort()[0]
   data.money.bills = [
     ['Rent share', 7000, 5],
     ['Internet', 599, 10],
     ['Phone', 299, 18],
     ['Electricity', 900, 27],
   ].map(([name, amount, day], i) =>
-    withId({ name, amount, day, paid: { [lastMonth]: true, ...(i < 2 && { [month]: true }) } }),
+    withId({ name, amount, day, paid: { [lastMonth]: paidOn(lastMonth, day), ...(i < 2 && { [month]: paidOn(month, day) }) } }),
   )
   data.money.savings = { label: 'Emergency fund', current: 42000, target: 100000 }
   data.money.investTarget = 5000
   data.money.investments = [lastMonth, month].flatMap((m) => [
-    withId({ month: m, name: 'Index fund SIP', amount: 3000 }),
-    withId({ month: m, name: 'Digital gold', amount: 1000 }),
+    withId({ month: m, date: paidOn(m, 5), name: 'Index fund SIP', amount: 3000 }),
+    withId({ month: m, date: paidOn(m, 12), name: 'Digital gold', amount: 1000 }),
   ])
 
   const subject = (name, topics) => withId({ name, topics: topics.map(([topic, done]) => withId({ name: topic, done })) })
