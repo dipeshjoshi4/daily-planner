@@ -20,7 +20,7 @@ The full list, with what is done and what is not, is in [PROGRESS.md](PROGRESS.m
 
 ## Where your data lives
 
-There is no server. Accounts and planner data stay in the browser where you made them. Passwords are stored only as a salted PBKDF2 hash, but the planner data itself is not encrypted. Nothing syncs between devices, and a lost password cannot be reset. Use **Settings → Download backup** to keep a copy.
+There is no server. Accounts and planner data stay in the browser where you made them. Passwords are stored only as a salted PBKDF2 hash, but the planner data itself is not encrypted. Nothing syncs between devices. A forgotten password can be reset from the login page on the same browser, by anyone who uses that browser. Use **Settings → Download backup** to keep a copy.
 
 ## Run it
 
@@ -40,7 +40,7 @@ src/
   components/       shared pieces: cards, charts, wheel, pebbles, drawing
   lib/
     storage.js      the only file that knows where data is saved
-    auth.js         sign up, log in, change password
+    auth.js         sign up, log in, change or reset password
     store.js        app state (Zustand + Immer), saving, undo
     stats.js        pure functions: progress, streaks, money
     defaults.js     the shape of a new account

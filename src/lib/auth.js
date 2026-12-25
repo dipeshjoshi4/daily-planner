@@ -50,6 +50,29 @@ export async function logIn({ username, password }) {
   return { id: account.id, name: account.name }
 }
 
+/** The accounts made on this browser, without their password hashes. */
+export const listAccounts = async () => Object.values(await storage.getAccounts()).map(({ id, name }) => ({ id, name }))
+
+/**
+ * Sets a new password without the old one. The planner data is untouched.
+ * Anyone using this browser can do this. That is a known trade: the data is not
+ * encrypted here, so the password only ever kept people on one browser apart.
+ */
+export async function resetPassword({ username, password }) {
+  const id = cleanUsername(username)
+  if (password.length < 8) throw new Error('Password needs at least 8 characters.')
+  const salt = newSalt()
+  const hash = await hashPassword(password, salt)
+  let name
+  await storage.updateAccounts((accounts) => {
+    if (!accounts[id]) throw new Error('That account is not on this browser.')
+    name = accounts[id].name
+    accounts[id] = { ...accounts[id], salt, hash }
+    return accounts
+  })
+  return { id, name }
+}
+
 export async function changePassword(userId, current, next) {
   if (next.length < 8) throw new Error('New password needs at least 8 characters.')
   await logIn({ username: userId, password: current }).catch(() => {

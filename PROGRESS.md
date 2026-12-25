@@ -7,7 +7,6 @@
 | Feature | Status | Note |
 | --- | --- | --- |
 | Cloud sync between devices | ⬜ | Needs a backend account, for example Supabase. `storage.js` and `auth.js` are the files to change. |
-| Password reset | ⬜ | Not possible without a server. |
 | Reminders as phone or email notifications | ⬜ | Reminders show inside the app only. |
 | Full Hindi version | 🟡 | Menus and main headings only, in English letters. |
 | Photo in the dashboard header | ⬜ | Pictures work in the notebook. |
@@ -24,6 +23,7 @@
 | --- | --- |
 | Sign up, log in, log out, stay logged in after a refresh | ✅ |
 | Change password, delete account | ✅ |
+| Forgot username or password: pick the account and set a new password, on the same browser only | ✅ |
 | Each account has its own data | ✅ |
 | Demo with sample data and a clear label | ✅ |
 | Opening animation: floating words, swirl, glowing ring, wheel | ✅ |

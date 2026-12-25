@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Eye, EyeOff } from 'lucide-react'
-import { logIn, signUp } from '../lib/auth'
+import { listAccounts, logIn, resetPassword, signUp } from '../lib/auth'
 import { openAccount, openDemo } from '../lib/store'
 import { APP_NAME, SECTIONS } from '../lib/constants'
 import { Tabs } from '../components/ui'
@@ -15,7 +15,19 @@ export default function Welcome() {
   const [showPassword, setShowPassword] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [accounts, setAccounts] = useState([])
   const isNew = tab === 'signup'
+  const isReset = tab === 'reset'
+
+  const show = (next) => {
+    setTab(next)
+    setError('')
+  }
+
+  async function openReset() {
+    setAccounts(await listAccounts())
+    show('reset')
+  }
 
   async function submit(event) {
     event.preventDefault()
@@ -23,7 +35,7 @@ export default function Welcome() {
     setBusy(true)
     setError('')
     try {
-      await openAccount(await (isNew ? signUp(form) : logIn(form)))
+      await openAccount(await (isNew ? signUp : isReset ? resetPassword : logIn)(form))
       navigate(isNew ? '/intro' : '/today')
     } catch (problem) {
       setError(problem.message)
@@ -54,53 +66,85 @@ export default function Welcome() {
       <form className="card grid gap-4 bg-panel p-6 sm:p-8" onSubmit={submit}>
         <Tabs
           label="Account"
-          value={tab}
-          onChange={(next) => {
-            setTab(next)
-            setError('')
-          }}
+          value={isReset ? 'login' : tab}
+          onChange={show}
           options={[
             { id: 'signup', label: 'Sign up' },
             { id: 'login', label: 'Log in' },
           ]}
         />
+        {isReset && (
+          <div>
+            <h2 className="title t-md">Set a new password</h2>
+            <p className="mt-1 text-sm text-muted">
+              {accounts.length > 0
+                ? 'These are the usernames on this browser. Your planner stays as it is.'
+                : 'There is no account on this browser. Open this page in the browser where you signed up.'}
+            </p>
+          </div>
+        )}
         {isNew && (
           <label className="label">
             Your name
             <input className="field" name="name" required maxLength={40} autoComplete="given-name" />
           </label>
         )}
-        <label className="label">
-          Username
-          <input className="field" name="username" required maxLength={24} autoComplete="username" autoCapitalize="none" spellCheck="false" />
-        </label>
-        <label className="label">
-          Password
-          <span className="relative">
-            <input
-              className="field pr-12"
-              name="password"
-              type={showPassword ? 'text' : 'password'}
-              required
-              minLength={isNew ? 8 : undefined}
-              autoComplete={isNew ? 'new-password' : 'current-password'}
-            />
-            <button type="button" className="icon-btn absolute top-0.5 right-1" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(!showPassword)}>
-              {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
-            </button>
-          </span>
-          {isNew && <span>At least 8 characters.</span>}
-        </label>
+        {isReset ? (
+          accounts.length > 0 && (
+            <label className="label">
+              Username
+              <select className="field" name="username">
+                {accounts.map(({ id, name }) => (
+                  <option key={id} value={id}>
+                    {id} ({name})
+                  </option>
+                ))}
+              </select>
+            </label>
+          )
+        ) : (
+          <label className="label">
+            Username
+            <input className="field" name="username" required maxLength={24} autoComplete="username" autoCapitalize="none" spellCheck="false" />
+          </label>
+        )}
+        {(!isReset || accounts.length > 0) && (
+          <label className="label">
+            {isReset ? 'New password' : 'Password'}
+            <span className="relative">
+              <input
+                key={tab}
+                className="field pr-12"
+                name="password"
+                type={showPassword ? 'text' : 'password'}
+                required
+                minLength={isNew || isReset ? 8 : undefined}
+                autoComplete={isNew || isReset ? 'new-password' : 'current-password'}
+              />
+              <button type="button" className="icon-btn absolute top-0.5 right-1" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(!showPassword)}>
+                {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+              </button>
+            </span>
+            {(isNew || isReset) && <span>At least 8 characters.</span>}
+          </label>
+        )}
         {error && (
           <p className="text-danger" role="alert">
             {error}
           </p>
         )}
-        <button className="btn btn-main min-h-12" disabled={busy}>
-          {busy ? 'One moment…' : isNew ? 'Create my planner' : 'Log in'}
-        </button>
+        {(!isReset || accounts.length > 0) && (
+          <button className="btn btn-main min-h-12" disabled={busy}>
+            {busy ? 'One moment…' : isNew ? 'Create my planner' : isReset ? 'Save and log in' : 'Log in'}
+          </button>
+        )}
+        {!isNew && (
+          <button type="button" className="min-h-10 justify-self-center px-3 underline underline-offset-4" onClick={isReset ? () => show('login') : openReset}>
+            {isReset ? 'Back to log in' : 'Forgot username or password?'}
+          </button>
+        )}
         <p className="text-sm text-muted">
-          Your account and planner stay on this browser only. They do not sync to other devices, a lost password cannot be reset, and clearing browser data deletes them. You can download a backup in Settings.
+          Your account and planner stay on this browser only. They do not sync to other devices, and clearing browser data deletes them. Anyone who uses this browser can reset the password. You can download a backup in Settings.
         </p>
       </form>
     </main>
