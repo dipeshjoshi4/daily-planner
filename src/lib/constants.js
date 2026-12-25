@@ -1,5 +1,14 @@
 // Fixed lists used across the app.
 
+/** Short words for how an online account is doing. */
+export const SYNC_LABELS = {
+  synced: 'Synced',
+  syncing: 'Syncing…',
+  offline: 'Offline',
+  error: 'Not synced',
+  signedout: 'Log in again',
+}
+
 export const APP_NAME = 'Dipesh'
 
 export const MOODS = [

@@ -25,6 +25,7 @@ import {
 } from 'lucide-react'
 import { removeItem, showToast, update, useData } from '../lib/store'
 import { newId } from '../lib/defaults'
+import { same } from '../lib/merge'
 import { extensions, readAsDataUrl, shrinkImage } from '../lib/editor'
 import { useT } from '../lib/i18n'
 import { DeleteButton, Empty, PageHead } from '../components/ui'
@@ -106,12 +107,24 @@ function NotePage({ page }) {
       target.updatedAt = Date.now()
     })
 
+  const typedHere = useRef(new WeakSet())
   const editor = useEditor({
     extensions,
     content: page.content,
     editorProps: { attributes: { class: 'note', 'aria-label': 'Note text' } },
-    onUpdate: ({ editor: e }) => change((p) => void (p.content = e.getJSON())),
+    onUpdate: ({ editor: e }) => {
+      const content = e.getJSON()
+      typedHere.current.add(content)
+      change((p) => void (p.content = content))
+    },
   })
+
+  // Show text written on another device. Text typed here is in the editor already.
+  useEffect(() => {
+    const { content } = page
+    if (!editor || !content || typedHere.current.has(content) || same(editor.getJSON(), content)) return
+    editor.commands.setContent(content, { emitUpdate: false })
+  }, [editor, page])
 
   const setStrokes = (strokes) => change((p) => void (p.strokes = strokes))
 

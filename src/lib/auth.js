@@ -1,4 +1,4 @@
-// Sign up and log in, all inside the browser.
+// Accounts that live inside one browser. Online accounts are in cloud.js.
 //
 // The password itself is never stored, only a salted PBKDF2 hash. This keeps
 // accounts on a shared browser apart. It is not the same as a server login:
@@ -45,13 +45,31 @@ export async function logIn({ username, password }) {
   const account = (await storage.getAccounts())[cleanUsername(username)]
   const hash = await hashPassword(password, account?.salt ?? newSalt())
   if (!account || hash !== account.hash) {
-    throw new Error('Wrong username or password. Accounts only exist on the browser where they were made.')
+    throw new Error('Wrong username or password. Usernames only work on the browser where they were made. On other devices, log in with your email.')
   }
+  if (account.movedTo) throw new Error(`This planner is online now. Log in with ${account.movedTo}.`)
   return { id: account.id, name: account.name }
 }
 
-/** The accounts made on this browser, without their password hashes. */
-export const listAccounts = async () => Object.values(await storage.getAccounts()).map(({ id, name }) => ({ id, name }))
+/** The accounts that live on this browser, without their password hashes. */
+export const listAccounts = async () =>
+  Object.values(await storage.getAccounts())
+    .filter((account) => !account.movedTo)
+    .map(({ id, name }) => ({ id, name }))
+
+/** Marks an account as moved online. Its old copy stays here for safety. */
+export const markMoved = (userId, email) =>
+  storage.updateAccounts((accounts) => {
+    if (accounts[userId]) accounts[userId] = { ...accounts[userId], movedTo: email }
+    return accounts
+  })
+
+/** Removes the old copies of planners that moved to this online account. */
+export async function deleteMoved(email) {
+  for (const account of Object.values(await storage.getAccounts())) {
+    if (account.movedTo === email) await deleteAccount(account.id)
+  }
+}
 
 /**
  * Sets a new password without the old one. The planner data is untouched.

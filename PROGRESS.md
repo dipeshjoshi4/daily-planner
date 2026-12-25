@@ -6,7 +6,7 @@
 
 | Feature | Status | Note |
 | --- | --- | --- |
-| Cloud sync between devices | ⬜ | Needs a backend account, for example Supabase. `storage.js` and `auth.js` are the files to change. |
+| Cloud sync between devices | ✅ | Supabase. See `cloud.js`, `sync.js` and `merge.js`. |
 | Reminders as phone or email notifications | ⬜ | Reminders show inside the app only. |
 | Full Hindi version | 🟡 | Menus and main headings only, in English letters. |
 | Photo in the dashboard header | ⬜ | Pictures work in the notebook. |
@@ -39,7 +39,7 @@
 | Wheel menu with every page | ✅ |
 | Top bar on laptops, bottom bar on phones | ✅ |
 | Language button and light mode button | ✅ |
-| Save label | ✅ It says "Saved", not "Synced", because nothing is synced |
+| Save label | ✅ Says "Saved", or "Synced" for an online account |
 | Bars grow, numbers count up, graph draws itself | ✅ |
 | Undo after deleting | ✅ |
 
@@ -93,5 +93,7 @@
 | X Posts | Drafts, character count, posted streak | ✅ |
 | Rules | Add, edit, reorder | ✅ |
 | Settings | Download and load a backup | ✅ |
+| Settings | Online account with email: same planner on phone and laptop, works offline, joins changes | ✅ |
+| Settings | Move a username planner online, joined with what is already there | ✅ |
 | Report | Button next to the light and dark switch; one month at a time, heading gives the exact dates | ✅ |
 | Report | Wake-up, screen time, focus, habits, days done, money, jobs, posts, projects, with charts | ✅ |

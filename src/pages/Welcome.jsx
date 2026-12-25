@@ -2,26 +2,58 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Eye, EyeOff } from 'lucide-react'
 import { listAccounts, logIn, resetPassword, signUp } from '../lib/auth'
-import { openAccount, openDemo } from '../lib/store'
+import { logInOnline, sendReset, setNewPassword, signUpOnline } from '../lib/cloud'
+import { cloudReady } from '../lib/cloudConfig'
+import { openAccount, openDemo, openOnline, usePlanner } from '../lib/store'
 import { APP_NAME, SECTIONS } from '../lib/constants'
 import { Tabs } from '../components/ui'
 import { Pebbles } from '../components/Pebbles'
 
+const LINK = 'min-h-10 px-3 underline underline-offset-4'
 const SAMPLE = SECTIONS.map((section, i) => ({ ...section, total: 5, done: 5 - i }))
+
+/** Runs one of the account forms. Returns a message to show, or nothing when the planner is open. */
+async function run(tab, form, newPasswordFor) {
+  if (tab === 'signup' && cloudReady) {
+    const user = await signUpOnline(form)
+    if (!user) return `Almost done. We sent an email to ${form.email}. Open the link in it to start.`
+    return openOnline(user)
+  }
+  if (tab === 'signup') return openAccount(await signUp(form))
+  if (tab === 'login' && cloudReady && form.username.includes('@')) {
+    return openOnline(await logInOnline({ email: form.username, password: form.password }))
+  }
+  if (tab === 'login') return openAccount(await logIn(form))
+  if (tab === 'reset') return openAccount(await resetPassword(form))
+  if (tab === 'newpassword') {
+    await setNewPassword(form.password)
+    return openOnline(newPasswordFor)
+  }
+  await sendReset(form.email)
+  return `If ${form.email} has an account, we sent it a link to set a new password.`
+}
 
 export default function Welcome() {
   const navigate = useNavigate()
-  const [tab, setTab] = useState('signup')
+  const notice = usePlanner((s) => s.notice)
+  const newPasswordFor = usePlanner((s) => s.newPasswordFor)
+  // 'signup', 'login', 'email' (send a link), 'reset' (a username on this browser) or 'newpassword'
+  const [tab, setTab] = useState(newPasswordFor ? 'newpassword' : notice ? 'login' : 'signup')
+  const [message, setMessage] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(notice)
   const [accounts, setAccounts] = useState([])
   const isNew = tab === 'signup'
   const isReset = tab === 'reset'
+  const isEmail = tab === 'email'
+  const makesPassword = isNew || isReset || tab === 'newpassword'
+  const canSubmit = !isReset || accounts.length > 0
 
   const show = (next) => {
     setTab(next)
     setError('')
+    setMessage('')
   }
 
   async function openReset() {
@@ -34,13 +66,15 @@ export default function Welcome() {
     const form = Object.fromEntries(new FormData(event.currentTarget))
     setBusy(true)
     setError('')
+    setMessage('')
     try {
-      await openAccount(await (isNew ? signUp : isReset ? resetPassword : logIn)(form))
-      navigate(isNew ? '/intro' : '/today')
+      const next = await run(tab, form, newPasswordFor)
+      if (!next) return navigate(isNew ? '/intro' : '/today')
+      setMessage(next)
     } catch (problem) {
       setError(problem.message)
-      setBusy(false)
     }
+    setBusy(false)
   }
 
   async function tryDemo() {
@@ -66,13 +100,25 @@ export default function Welcome() {
       <form className="card grid gap-4 bg-panel p-6 sm:p-8" onSubmit={submit}>
         <Tabs
           label="Account"
-          value={isReset ? 'login' : tab}
+          value={isNew ? 'signup' : 'login'}
           onChange={show}
           options={[
             { id: 'signup', label: 'Sign up' },
             { id: 'login', label: 'Log in' },
           ]}
         />
+        {isEmail && (
+          <div>
+            <h2 className="title t-md">Set a new password</h2>
+            <p className="mt-1 text-sm text-muted">We send a link to your email. Open it and choose a new password.</p>
+          </div>
+        )}
+        {tab === 'newpassword' && (
+          <div>
+            <h2 className="title t-md">Choose a new password</h2>
+            <p className="mt-1 text-sm text-muted">For {newPasswordFor.email}. Your planner stays as it is.</p>
+          </div>
+        )}
         {isReset && (
           <div>
             <h2 className="title t-md">Set a new password</h2>
@@ -89,8 +135,14 @@ export default function Welcome() {
             <input className="field" name="name" required maxLength={40} autoComplete="given-name" />
           </label>
         )}
-        {isReset ? (
-          accounts.length > 0 && (
+        {((isNew && cloudReady) || isEmail) && (
+          <label className="label">
+            Email
+            <input className="field" name="email" type="email" required autoComplete="email" />
+          </label>
+        )}
+        {isReset &&
+          (accounts.length > 0 && (
             <label className="label">
               Username
               <select className="field" name="username">
@@ -101,16 +153,16 @@ export default function Welcome() {
                 ))}
               </select>
             </label>
-          )
-        ) : (
+          ))}
+        {(tab === 'login' || (isNew && !cloudReady)) && (
           <label className="label">
-            Username
-            <input className="field" name="username" required maxLength={24} autoComplete="username" autoCapitalize="none" spellCheck="false" />
+            {!isNew && cloudReady ? 'Email or username' : 'Username'}
+            <input className="field" name="username" required maxLength={isNew ? 24 : 254} autoComplete="username" autoCapitalize="none" spellCheck="false" />
           </label>
         )}
-        {(!isReset || accounts.length > 0) && (
+        {canSubmit && !isEmail && (
           <label className="label">
-            {isReset ? 'New password' : 'Password'}
+            {makesPassword && !isNew ? 'New password' : 'Password'}
             <span className="relative">
               <input
                 key={tab}
@@ -118,14 +170,14 @@ export default function Welcome() {
                 name="password"
                 type={showPassword ? 'text' : 'password'}
                 required
-                minLength={isNew || isReset ? 8 : undefined}
-                autoComplete={isNew || isReset ? 'new-password' : 'current-password'}
+                minLength={makesPassword ? 8 : undefined}
+                autoComplete={makesPassword ? 'new-password' : 'current-password'}
               />
               <button type="button" className="icon-btn absolute top-0.5 right-1" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(!showPassword)}>
                 {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
               </button>
             </span>
-            {(isNew || isReset) && <span>At least 8 characters.</span>}
+            {makesPassword && <span>At least 8 characters.</span>}
           </label>
         )}
         {error && (
@@ -133,18 +185,28 @@ export default function Welcome() {
             {error}
           </p>
         )}
-        {(!isReset || accounts.length > 0) && (
+        {message && <p role="status">{message}</p>}
+        {canSubmit && (
           <button className="btn btn-main min-h-12" disabled={busy}>
-            {busy ? 'One moment…' : isNew ? 'Create my planner' : isReset ? 'Save and log in' : 'Log in'}
+            {busy ? 'One moment…' : isNew ? 'Create my planner' : isEmail ? 'Email me a link' : makesPassword ? 'Save and log in' : 'Log in'}
           </button>
         )}
         {!isNew && (
-          <button type="button" className="min-h-10 justify-self-center px-3 underline underline-offset-4" onClick={isReset ? () => show('login') : openReset}>
-            {isReset ? 'Back to log in' : 'Forgot username or password?'}
-          </button>
+          <div className="flex flex-wrap justify-center gap-x-4">
+            <button type="button" className={LINK} onClick={tab !== 'login' ? () => show('login') : cloudReady ? () => show('email') : openReset}>
+              {tab !== 'login' ? 'Back to log in' : cloudReady ? 'Forgot password?' : 'Forgot username or password?'}
+            </button>
+            {isEmail && (
+              <button type="button" className={LINK} onClick={openReset}>
+                I log in with a username
+              </button>
+            )}
+          </div>
         )}
         <p className="text-sm text-muted">
-          Your account and planner stay on this browser only. They do not sync to other devices, and clearing browser data deletes them. Anyone who uses this browser can reset the password. You can download a backup in Settings.
+          {isReset || !cloudReady
+            ? 'A planner with a username stays on this browser only, and anyone who uses this browser can reset its password.'
+            : 'Your planner is saved online, so it is the same on your phone and laptop. Other people who use this site cannot see it.'}
         </p>
       </form>
     </main>

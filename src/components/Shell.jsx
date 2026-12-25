@@ -5,9 +5,8 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { motion } from 'motion/react'
 import { ChartBar, ChartPie, Moon, Settings, Sun, Timer } from 'lucide-react'
 import { ALL_PAGES, PHONE_BAR, TOP_BAR, REPORT_PAGE } from '../lib/pages'
-import { APP_NAME } from '../lib/constants'
+import { APP_NAME, SYNC_LABELS } from '../lib/constants'
 import { closeAccount, update, useData, usePlanner } from '../lib/store'
-import { storage } from '../lib/storage'
 import { chime, clock, isActive, remainingMs, timer, useTimer } from '../lib/timer'
 import { useNow } from '../lib/hooks'
 import { useT } from '../lib/i18n'
@@ -70,6 +69,8 @@ function TopBar({ onWheel }) {
   const { pathname } = useLocation()
   const { mode, lang } = useData((d) => d.profile)
   const saveState = usePlanner((s) => s.saveState)
+  const syncState = usePlanner((s) => s.syncState)
+  const online = usePlanner((s) => Boolean(s.user?.email))
 
   // A page that is not in the bar joins it while it is open.
   const current = ALL_PAGES.find((page) => page.path === pathname)
@@ -99,8 +100,8 @@ function TopBar({ onWheel }) {
       </nav>
 
       <div className="ml-auto flex flex-none items-center gap-1.5">
-        <span className={`hidden items-center gap-1.5 pr-1 text-sm xl:flex ${saveState === 'error' ? 'text-danger' : 'text-muted'}`} title={storage.label}>
-          {{ saved: 'Saved', saving: 'Saving…', error: 'Not saved' }[saveState]}
+        <span className={`hidden items-center gap-1.5 pr-1 text-sm xl:flex ${saveState === 'error' ? 'text-danger' : 'text-muted'}`}>
+          {saveState === 'saved' && online ? SYNC_LABELS[syncState] : { saved: 'Saved', saving: 'Saving…', error: 'Not saved' }[saveState]}
         </span>
         <NavLink to="/report" className={({ isActive }) => `btn px-3 ${isActive ? 'btn-main' : 'btn-soft'}`} aria-label="Report">
           <ChartBar size={17} />
