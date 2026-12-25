@@ -24,6 +24,21 @@ create policy "Add to own planner" on public.planner_parts
 create policy "Change own planner" on public.planner_parts
   for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 
+-- Changes one part, but only if nobody changed it since `p_version`.
+-- Runs with the caller's own rights, so the rules above still apply.
+create function public.replace_part(p_part text, p_data jsonb, p_version bigint) returns boolean
+  language plpgsql security invoker set search_path = ''
+  as $$
+  begin
+    update public.planner_parts
+      set data = p_data, version = version + 1, updated_at = now()
+      where user_id = (select auth.uid()) and part = p_part and version = p_version;
+    return found;
+  end
+  $$;
+revoke execute on function public.replace_part(text, jsonb, bigint) from public, anon;
+grant execute on function public.replace_part(text, jsonb, bigint) to authenticated;
+
 -- Lets someone delete their own login. Their rows go with it.
 create function public.delete_my_account() returns void
   language sql security definer set search_path = ''

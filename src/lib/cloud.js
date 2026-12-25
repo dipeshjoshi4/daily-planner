@@ -154,14 +154,10 @@ export function remoteFor(userId) {
       if (error) throw readable(error)
       return true
     },
+    /** Returns false when another device changed the part since `version`. */
     async replace(part, data, version) {
-      const rows = ok(
-        await (await table())
-          .update({ data, version: version + 1, updated_at: new Date().toISOString() })
-          .match({ user_id: userId, part, version })
-          .select('part'),
-      )
-      return rows.length === 1
+      // A database function, not .update(): that sends PATCH, which some browsers' add-ons block.
+      return ok(await (await cloud()).rpc('replace_part', { p_part: part, p_data: data, p_version: version }))
     },
   }
 }
