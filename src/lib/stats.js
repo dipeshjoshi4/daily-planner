@@ -235,7 +235,7 @@ export function dayMoney(data, key) {
   }
 }
 
-/** The days that were rounded up and what each one added to Extra, newest first. */
+/** The days that were rounded up and what each one added to Extra investment, newest first. */
 export const roundUpDays = (data) =>
   Object.keys(data.money.roundUps)
     .sort()
