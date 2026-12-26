@@ -124,7 +124,7 @@ function Body({ data, range }) {
       </Card>
 
       <Card title={<Titled icon={Wallet}>Money</Titled>} aside={`all of ${monthName(range.month)}`}>
-        <Tiles items={[['Income', rupees(r.money.income)], ['Spent', rupees(r.money.spent)], ['Invested', rupees(r.money.invested)], ...(r.money.extra > 0 ? [['Extra investment', rupees(r.money.extra)]] : []), ['Left', rupees(r.money.left)]]} />
+        <Tiles items={[['Income', rupees(r.money.income)], ['Spent', rupees(r.money.spent)], ['Invested', rupees(r.money.invested)], ['Left', rupees(r.money.left)], ...(r.money.extra > 0 ? [['Extra investment', rupees(r.money.extra)]] : [])]} />
       </Card>
 
       <Card title={<Titled icon={Briefcase}>Work</Titled>}>

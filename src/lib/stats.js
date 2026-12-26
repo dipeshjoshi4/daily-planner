@@ -183,13 +183,13 @@ export function monthMoney(data, month) {
   }))
 
   const spent = sum(spentItems) + sum(paidBills)
-  const extra = extraTotal(roundUpDays(data).filter((d) => monthOf(d.date) === month))
   return {
     income: incomeTotal,
     spent,
     invested,
-    extra,
-    left: incomeTotal - spent - invested - extra,
+    // Not taken out of `left`: it is added to the investments by hand, and would count twice.
+    extra: extraTotal(roundUpDays(data, month)),
+    left: incomeTotal - spent - invested,
     billsToPay: sum(monthBills) - sum(paidBills),
     bills: monthBills,
     items: spentItems,
@@ -235,9 +235,10 @@ export function dayMoney(data, key) {
   }
 }
 
-/** The days that were rounded up and what each one added to Extra investment, newest first. */
-export const roundUpDays = (data) =>
+/** The days of one month that were rounded up and what each one added to Extra investment, newest first. */
+export const roundUpDays = (data, month) =>
   Object.keys(data.money.roundUps)
+    .filter((date) => monthOf(date) === month)
     .sort()
     .reverse()
     .map((date) => ({ date, ...dayMoney(data, date) }))

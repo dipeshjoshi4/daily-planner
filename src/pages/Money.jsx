@@ -157,21 +157,27 @@ function RoundUp({ day, money }) {
   )
 }
 
-/** All the money that rounding up has added, over every day. */
+/** The money that rounding up has added this month. It starts at zero on the 1st; moving it to the investments is done by hand. */
 function Extra({ today }) {
   const [all, setAll] = useState(false)
-  const days = roundUpDays(useData((d) => d))
-  const thisMonth = extraTotal(days.filter((d) => monthOf(d.date) === monthOf(today)))
+  const data = useData((d) => d)
+  const month = monthOf(today)
+  const lastMonth = addMonths(month, -1)
+  const days = roundUpDays(data, month)
+  const last = extraTotal(roundUpDays(data, lastMonth))
   return (
     <Card title="Extra investment" aside={days.length > 0 && `${days.length} ${days.length === 1 ? 'day' : 'days'} rounded up`}>
       <p className="title num text-4xl">
         <CountUp value={extraTotal(days)} format={rupees} />
       </p>
+      <p className="num text-sm text-muted">
+        In {monthName(month)}
+        {last > 0 && `. Last month: ${rupees(last)}`}
+      </p>
       {days.length === 0 ? (
-        <p className="mt-2 text-sm text-muted">Round up a day in Spending by day, and the added rupees collect here.</p>
+        <p className="mt-2 text-sm text-muted">Round up a day in Spending by day, and the added rupees collect here. It starts at ₹0 on the 1st of every month.</p>
       ) : (
         <>
-          <p className="num text-sm text-muted">{rupees(thisMonth)} this month</p>
           <ul className="mt-3 grid gap-1.5 border-t border-line pt-3">
             {days.slice(0, all ? undefined : 5).map((d) => (
               <li key={d.date} className="flex items-center gap-3">
@@ -199,8 +205,8 @@ function MonthView({ month, today, dayBox }) {
     useData((d) => d),
     month,
   )
-  // Spending, investments and round ups: everything that left this month, biggest first.
-  const outgoing = [...money.categories, { label: 'Invested', value: money.invested }, { label: 'Extra investment', value: money.extra }].filter((c) => c.value > 0).sort((a, b) => b.value - a.value)
+  // Spending plus investments: everything that left this month, biggest first.
+  const outgoing = [...money.categories, ...(money.invested > 0 ? [{ label: 'Invested', value: money.invested }] : [])].sort((a, b) => b.value - a.value)
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[1.5fr_1fr]">
       <div className="grid min-w-0 gap-4">
@@ -212,7 +218,6 @@ function MonthView({ month, today, dayBox }) {
           <p className="num mb-5 text-muted">
             {rupees(money.income)} in, {rupees(money.spent)} spent
             {money.invested > 0 && `, ${rupees(money.invested)} invested`}
-            {money.extra > 0 && `, ${rupees(money.extra)} extra investment`}
             {money.billsToPay > 0 && `, ${rupees(money.billsToPay)} in bills to pay`}
           </p>
           <StackedBar items={outgoing} color={outColor} format={rupees} />
@@ -223,11 +228,11 @@ function MonthView({ month, today, dayBox }) {
           {outgoing.length ? (
             <ul className="grid gap-3">
               {outgoing.map((c) => (
-                <li key={c.label} className="grid grid-cols-[5.5rem_1fr_5.5rem] items-center gap-3">
+                <li key={c.label} className="grid grid-cols-[4.5rem_1fr_5.5rem] items-center gap-3">
                   <span>{c.label}</span>
                   <Bar percent={percent(c.value, outgoing[0].value)} color={outColor(c.label)} label={c.label} />
                   <span className="num text-right text-sm">
-                    {rupees(c.value)} <span className="text-muted">{percent(c.value, money.spent + money.invested + money.extra)}%</span>
+                    {rupees(c.value)} <span className="text-muted">{percent(c.value, money.spent + money.invested)}%</span>
                   </span>
                 </li>
               ))}

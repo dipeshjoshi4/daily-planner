@@ -85,7 +85,7 @@
 | Money | Month and week, income, expenses, bills, savings | ✅ |
 | Money | Amount invested each month, with a monthly target | ✅ |
 | Money | Spending by day: Today, Yesterday or any past date, with expenses, bills and investments | ✅ |
-| Money | Round up: one button takes the day's total to the next ₹10, and the difference collects in Extra investment | ✅ |
+| Money | Round up: one button takes the day's total to the next ₹10, and the difference collects in Extra investment, which starts at zero on the 1st of each month | ✅ |
 | Money | Bills and investments keep the date they were paid, and it can be changed | ✅ |
 | Money | Category bar, where it went, spending by week | ✅ |
 | Studies | Focus timer, subjects and topics, hours, streak | ✅ |

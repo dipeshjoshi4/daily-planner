@@ -128,10 +128,17 @@ describe('round up', () => {
     expect(dayMoney(data, '2026-12-25')).toMatchObject({ paid: 151, extra: 9, total: 160 })
     data.money.roundUps['2026-12-26'] = true
     expect(dayMoney(data, '2026-12-26')).toMatchObject({ paid: 141, extra: 9, total: 150 })
-    expect(extraTotal(roundUpDays(data))).toBe(18)
-    expect(roundUpDays(data).map((d) => d.date)).toEqual(['2026-12-26', '2026-12-25'])
-    expect(monthMoney(data, '2026-12')).toMatchObject({ spent: 292, extra: 18, left: 690 })
-    expect(monthMoney(data, '2026-11').extra).toBe(0)
+    expect(extraTotal(roundUpDays(data, '2026-12'))).toBe(18)
+    expect(roundUpDays(data, '2026-12').map((d) => d.date)).toEqual(['2026-12-26', '2026-12-25'])
+  })
+  it('starts at zero each month and leaves the rest of the month alone', () => {
+    const data = withSpending()
+    data.money.roundUps = { '2026-12-25': true, '2026-12-26': true }
+    expect(extraTotal(roundUpDays(data, '2027-01'))).toBe(0)
+    data.money.expenses.push({ id: 'j', date: '2027-01-01', category: 'Food', amount: 45 })
+    data.money.roundUps['2027-01-01'] = true
+    expect(extraTotal(roundUpDays(data, '2027-01'))).toBe(5)
+    expect(monthMoney(data, '2026-12')).toMatchObject({ spent: 292, invested: 0, extra: 18, left: 708 })
   })
   it('stays round when the day changes later', () => {
     const data = withSpending()
