@@ -202,7 +202,7 @@ export function createDemoData() {
   for (const key of lastDays(today, 40)) {
     if (random() > 0.62) continue
     const [note, category, base] = SPENDS[Math.floor(random() * SPENDS.length)]
-    data.money.expenses.push(withId({ date: key, note, category, amount: base + Math.round(random() * 12) * 10 }))
+    data.money.expenses.push(withId({ date: key, note, category, amount: base + Math.round(random() * 12) * 7 }))
   }
   // A date in this month, but never later than today.
   const paidOn = (m, day) => [`${m}-${String(day).padStart(2, '0')}`, today].sort()[0]
@@ -214,6 +214,7 @@ export function createDemoData() {
   ].map(([name, amount, day], i) =>
     withId({ name, amount, day, paid: { [lastMonth]: paidOn(lastMonth, day), ...(i < 2 && { [month]: paidOn(month, day) }) } }),
   )
+  data.money.roundUps = Object.fromEntries(data.money.expenses.filter((e) => e.date < today).map((e) => [e.date, true]))
   data.money.savings = { label: 'Emergency fund', current: 42000, target: 100000 }
   data.money.investTarget = 5000
   data.money.investments = [lastMonth, month].flatMap((m) => [

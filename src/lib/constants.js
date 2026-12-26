@@ -33,7 +33,10 @@ export const spendColor = (category) => {
 
 // Invested money gets stripes instead of a ninth colour, so it never looks like a spending category.
 export const INVEST_FILL = 'repeating-linear-gradient(135deg, var(--ink) 0 3px, color-mix(in oklab, var(--ink) 55%, transparent) 3px 6px)'
-export const outColor = (label) => (label === 'Invested' ? INVEST_FILL : spendColor(label))
+// Money added by rounding a day up. Dots, for the same reason.
+export const EXTRA_FILL = 'radial-gradient(circle, var(--ink) 1px, transparent 1.4px) 0 0 / 5px 5px, color-mix(in oklab, var(--ink) 30%, transparent)'
+const OUT_FILLS = { Invested: INVEST_FILL, Extra: EXTRA_FILL }
+export const outColor = (label) => OUT_FILLS[label] ?? spendColor(label)
 
 export const MOOD_WORDS = ['Heavy', 'Low', 'Okay', 'Good', 'Bright']
 export const ENERGY_WORDS = ['Low', 'Slow', 'Steady', 'Good', 'Great']

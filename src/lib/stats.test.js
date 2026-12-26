@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyData, upgradeData } from './defaults'
 import { addDays, monthGrid, weekday } from './dates'
-import { dayMoney, dayProgress, goalPercent, monthMoney, occursOn, postLength, streak, wakeStreak, screenStreak, hoursMinutes, reportRange, buildReport } from './stats'
+import { dayMoney, dayProgress, goalPercent, extraTotal, monthMoney, roundUpDays, occursOn, postLength, streak, wakeStreak, screenStreak, hoursMinutes, reportRange, buildReport } from './stats'
 
 const TODAY = '2026-12-20'
 
@@ -114,14 +114,49 @@ describe('money on one day', () => {
   })
 })
 
+describe('round up', () => {
+  const withSpending = () => {
+    const data = createEmptyData({ name: 'M', today: '2026-12-01' })
+    data.money.income.push({ id: 'i', month: '2026-12', name: 'Pay', amount: 1000 })
+    data.money.expenses.push({ id: 'a', date: '2026-12-25', category: 'Food', amount: 151 }, { id: 'b', date: '2026-12-26', category: 'Food', amount: 111 }, { id: 'c', date: '2026-12-26', category: 'Food', amount: 30 })
+    return data
+  }
+  it('takes the day to the next ten and collects the difference', () => {
+    const data = withSpending()
+    expect(dayMoney(data, '2026-12-26')).toMatchObject({ total: 141, toRound: 9, extra: 0 })
+    data.money.roundUps['2026-12-25'] = true
+    expect(dayMoney(data, '2026-12-25')).toMatchObject({ paid: 151, extra: 9, total: 160 })
+    data.money.roundUps['2026-12-26'] = true
+    expect(dayMoney(data, '2026-12-26')).toMatchObject({ paid: 141, extra: 9, total: 150 })
+    expect(extraTotal(roundUpDays(data))).toBe(18)
+    expect(roundUpDays(data).map((d) => d.date)).toEqual(['2026-12-26', '2026-12-25'])
+    expect(monthMoney(data, '2026-12')).toMatchObject({ spent: 292, extra: 18, left: 690 })
+    expect(monthMoney(data, '2026-11').extra).toBe(0)
+  })
+  it('stays round when the day changes later', () => {
+    const data = withSpending()
+    data.money.roundUps['2026-12-26'] = true
+    data.money.expenses.push({ id: 'd', date: '2026-12-26', category: 'Food', amount: 25 })
+    expect(dayMoney(data, '2026-12-26')).toMatchObject({ extra: 4, total: 170 })
+  })
+  it('adds nothing to round or empty days, or because of paise', () => {
+    const data = createEmptyData({ name: 'M', today: '2026-12-01' })
+    expect(dayMoney(data, '2026-12-21').toRound).toBe(0)
+    data.money.expenses.push({ id: 'a', date: '2026-12-21', category: 'Food', amount: 149.7 }, { id: 'b', date: '2026-12-21', category: 'Food', amount: 0.1 }, { id: 'c', date: '2026-12-21', category: 'Food', amount: 0.2 })
+    expect(dayMoney(data, '2026-12-21').toRound).toBe(0)
+  })
+})
+
 describe('older saved data', () => {
   it('gets the new fields without losing anything', () => {
     const old = createEmptyData({ name: 'Old', today: TODAY })
     delete old.money.investments
     delete old.money.investTarget
+    delete old.money.roundUps
     old.money.expenses.push({ id: 'e', date: TODAY, category: 'Food', amount: 5 })
     const data = upgradeData(old)
     expect(data.money.investments).toEqual([])
+    expect(data.money.roundUps).toEqual({})
     expect(data.money.expenses).toHaveLength(1)
     expect(data.profile.name).toBe('Old')
   })

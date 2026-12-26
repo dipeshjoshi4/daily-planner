@@ -183,11 +183,13 @@ export function monthMoney(data, month) {
   }))
 
   const spent = sum(spentItems) + sum(paidBills)
+  const extra = extraTotal(roundUpDays(data).filter((d) => monthOf(d.date) === month))
   return {
     income: incomeTotal,
     spent,
     invested,
-    left: incomeTotal - spent - invested,
+    extra,
+    left: incomeTotal - spent - invested - extra,
     billsToPay: sum(monthBills) - sum(paidBills),
     bills: monthBills,
     items: spentItems,
@@ -198,9 +200,15 @@ export function monthMoney(data, month) {
   }
 }
 
+/** What is missing to the next ₹10: 9 for ₹141, 0 for ₹150. Works on whole rupees, like the screen. */
+const toNextTen = (amount) => Math.ceil(Math.round(amount) / 10) * 10 - Math.round(amount)
+
 /**
  * Everything paid on one day: expenses, bills and investments.
  * Bills and investments saved before they had a date cannot be placed on a day, so they are added up in `undated`.
+ *
+ * `money.roundUps` only holds which days were rounded up. The extra is worked out here from what was paid,
+ * so it stays right when an expense of that day is added or deleted later.
  */
 export function dayMoney(data, key) {
   const { expenses, bills, investments } = data.money
@@ -209,9 +217,15 @@ export function dayMoney(data, key) {
   const paidBills = bills.filter((b) => Object.values(b.paid ?? {}).includes(key))
   const investedItems = investments.filter((i) => i.date === key)
   const parts = { spent: sum(spentItems), bills: sum(paidBills), invested: sum(investedItems) }
+  const paid = parts.spent + parts.bills + parts.invested
+  const toRound = toNextTen(paid)
+  const extra = data.money.roundUps[key] ? toRound : 0
   return {
     ...parts,
-    total: parts.spent + parts.bills + parts.invested,
+    paid,
+    toRound,
+    extra,
+    total: paid + extra,
     items: [
       ...spentItems.map((e) => ({ id: e.id, name: e.note || e.category, label: e.category, amount: e.amount })),
       ...paidBills.map((b) => ({ id: b.id, name: b.name, label: 'Bills', amount: b.amount })),
@@ -220,6 +234,16 @@ export function dayMoney(data, key) {
     undated: sum(bills.filter((b) => b.paid?.[month] === true)) + sum(investments.filter((i) => i.month === month && !i.date)),
   }
 }
+
+/** The days that were rounded up and what each one added to Extra, newest first. */
+export const roundUpDays = (data) =>
+  Object.keys(data.money.roundUps)
+    .sort()
+    .reverse()
+    .map((date) => ({ date, ...dayMoney(data, date) }))
+    .filter((d) => d.extra > 0)
+
+export const extraTotal = (days) => days.reduce((total, d) => total + d.extra, 0)
 
 /* ---------- Studies ---------- */
 

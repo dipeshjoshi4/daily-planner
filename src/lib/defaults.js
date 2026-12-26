@@ -31,7 +31,7 @@ export function createEmptyData({ name, today = todayKey() }) {
     groceries: { lists: [{ id: 'groceries', name: 'Groceries', items: [] }], meals: {} },
     care: { types: [], week: Array(7).fill(null), swaps: {}, products: [] },
     notebook: { pages: [] },
-    money: { income: [], expenses: [], bills: [], investments: [], investTarget: 0, savings: { label: 'Savings', current: 0, target: 0 } },
+    money: { income: [], expenses: [], bills: [], investments: [], investTarget: 0, roundUps: {}, savings: { label: 'Savings', current: 0, target: 0 } },
     studies: { dailyTarget: 120, subjects: [], sessions: [] },
     projects: [],
     jobs: [],
